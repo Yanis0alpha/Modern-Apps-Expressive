@@ -1,6 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.invisibleClickable
 import com.vayunmathur.library.util.sharedText
@@ -33,14 +31,13 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.VideoRowState
 
 /**
- * One video in the phone home feed: a full-width card built out of two attached segments.
+ * One video in the phone home feed: a full-width card built out of two pieces of one group.
  *
- * The shape is a vertical connected button group (`kind: connected`, `orientation: vertical`)
- * scaled up to a feed: the 16:9 capture is the first segment, the title/channel/stats panel the
- * second. The segments share their edge - no gap between the capture and the panel, one rounded
- * rectangle on the outside - and a hairline [HorizontalDivider] marks the joint the way a
- * connected group's shared border does. The panel supplies its own [Spacing.md] padding, which
- * is what keeps the title off the capture: joined, but not glued.
+ * The shape is an expressive button group of the **standard** kind, scaled up to a feed: the
+ * 16:9 capture and the title/channel/stats panel are each fully rounded at [THUMBNAIL_CORNER]
+ * and kept [GROUP_GAP] apart, so they are separated without being detached. No divider is
+ * drawn - the gap is the separation, and the shared width, radius and alignment are what keep
+ * the pair reading as one group rather than as two unrelated cards.
  *
  * The capture is drawn through [VideoThumbnail], the same block [VideoRow] uses, so the
  * placeholder and the resume bar behave identically in both layouts.
@@ -62,76 +59,81 @@ fun VideoFeedCard(
     overflowActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     Column(
-        modifier
-            .clip(RoundedCornerShape(THUMBNAIL_CORNER))
+        modifier.invisibleClickable { openVideo(row.videoID) },
+        verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
+    ) {
+        // First piece: the capture, rounded on all four corners like every segment of a group.
+        VideoThumbnail(row = row, modifier = Modifier.fillMaxWidth())
+
+        // Second piece: the info panel, same radius and same width, one small gap below the
+        // capture, and its own padding so the title never sits on the piece's edge.
+        Surface(
+            shape = RoundedCornerShape(THUMBNAIL_CORNER),
             // The brightest neutral container: a Material You tone that still reads as a card
             // against a black feed background, where surfaceContainerLow disappears into it.
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .invisibleClickable { openVideo(row.videoID) },
-    ) {
-        // First segment: the capture. The group's own clip rounds its top; its bottom is flat
-        // so it meets the panel without a seam of background showing through.
-        VideoThumbnail(
-            row = row,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
             modifier = Modifier.fillMaxWidth(),
-            topCorner = THUMBNAIL_CORNER,
-            bottomCorner = 0.dp,
-        )
-        // The shared border between two connected segments: the pieces stay attached, and this
-        // hairline is what says where the capture ends and the info begins.
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        // Second segment: flat on top, rounded underneath by the group's clip, with its own
-        // padding so the title never touches the capture.
-        Row(
-            modifier = Modifier.padding(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            Row(
+                modifier = Modifier.padding(Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    row.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
-                )
-                val author = row.author?.takeIf { it.isNotBlank() }
-                if (author != null) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
                     Text(
-                        author,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        row.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
                     )
+                    val author = row.author?.takeIf { it.isNotBlank() }
+                    if (author != null) {
+                        Text(
+                            author,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (row.stats.isNotEmpty()) {
+                        Text(
+                            row.stats,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    row.reason?.let { reason ->
+                        Text(
+                            stringResource(R.string.recommendation_reason, reason),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                if (row.stats.isNotEmpty()) {
-                    Text(
-                        row.stats,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (overflowActions.isNotEmpty()) {
+                    OverflowMenu(overflowActions)
                 }
-                row.reason?.let { reason ->
-                    Text(
-                        stringResource(R.string.recommendation_reason, reason),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (overflowActions.isNotEmpty()) {
-                OverflowMenu(overflowActions)
             }
         }
     }
 }
+
+/**
+ * The gap between two pieces of the same group.
+ *
+ * Small on purpose: wide enough that the pieces are visibly separate pieces, narrow enough
+ * that the pair still reads as one unit. 0.dp here would attach them with no seam at all,
+ * [Spacing.xs] would separate them into two cards.
+ */
+private val GROUP_GAP = 2.dp
 
 /** The card's only nested tap target: the per-channel menu, as in [VideoRow]. */
 @Composable

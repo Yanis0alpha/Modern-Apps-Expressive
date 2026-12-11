@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -172,8 +171,8 @@ fun VideoRow(
 }
 
 /**
- * Corner radius of a video capture. Shared with [VideoFeedCard], whose info panel carries the
- * same radius so a fully rounded card is just a capture with its bottom corners flattened.
+ * Corner radius of a video capture. Shared with [VideoFeedCard] so the two pieces of a card
+ * carry the same radius, which is what keeps them reading as one group despite their gap.
  */
 internal val THUMBNAIL_CORNER = 12.dp
 
@@ -181,26 +180,11 @@ internal val THUMBNAIL_CORNER = 12.dp
  * The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge.
  *
  * Shared with [VideoFeedCard] so the phone feed and the list rows show the same capture,
- * placeholder and resume bar rather than two drifting copies. [topCorner] and [bottomCorner]
- * are separate because a card flattens the bottom pair to meet its info panel.
+ * placeholder and resume bar rather than two drifting copies.
  */
 @Composable
-internal fun VideoThumbnail(
-    row: VideoRowState,
-    modifier: Modifier = Modifier,
-    topCorner: Dp = THUMBNAIL_CORNER,
-    bottomCorner: Dp = THUMBNAIL_CORNER,
-) {
-    Box(
-        modifier.clip(
-            RoundedCornerShape(
-                topStart = topCorner,
-                topEnd = topCorner,
-                bottomEnd = bottomCorner,
-                bottomStart = bottomCorner,
-            )
-        )
-    ) {
+internal fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(THUMBNAIL_CORNER))) {
         // Block behind the thumbnail: what the row shows while the image is still in
         // flight, and all a preview can show at all — Layoutlib has no network.
         Box(
@@ -218,7 +202,7 @@ internal fun VideoThumbnail(
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             )
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = bottomCorner, bottomEnd = bottomCorner))) {
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = THUMBNAIL_CORNER, bottomEnd = THUMBNAIL_CORNER))) {
             if(row.percentWatched > 0f)
                 Surface(Modifier.weight(row.percentWatched).height(6.dp), color = Color.Red.copy(alpha = 0.6f)) {}
             if(row.percentWatched < 1f)
