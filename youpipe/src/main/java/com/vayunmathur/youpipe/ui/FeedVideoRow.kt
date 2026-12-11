@@ -8,9 +8,10 @@ import com.vayunmathur.youpipe.platform.VideoRowState
 /**
  * One video in a feed, opening [openVideo].
  *
- * The home recommendation feed opts into a large-thumbnail Material card tile. Its [tileIndex]
- * and [tileCount] connect its edges into one vertical group; other lists keep the existing row
- * treatment unless [videoTile] is enabled.
+ * The home recommendation feed opts into a large-thumbnail tile split into thumbnail and details
+ * buttons with rounded inner corners. Its [tileIndex] and [tileCount] determine the rounded outer
+ * edges of the whole vertical group; other lists keep the existing row treatment unless [videoTile]
+ * is enabled.
  */
 @Composable
 fun FeedVideoRow(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,12 +25,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconButton
@@ -39,7 +40,6 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.verticalShape
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.network.decodeHtml
@@ -106,7 +106,7 @@ fun videoRowState(
  *
  * Stateless — every value it draws is already a string, which is what lets the store listing
  * previews render it. Standard rows receive their click target through [modifier]; the home feed's
- * [videoTile] mode renders a large thumbnail with its title and metadata in a clickable card below.
+ * [videoTile] mode splits the large thumbnail and its title/metadata into joined vertical buttons.
  *
  * Set [vertical] on expanded widths to stack the text under the thumbnail for grid cells
  * instead of beside it (see [FeedVideoRow]).
@@ -143,7 +143,7 @@ fun VideoRow(
     }
 
     if (videoTile) {
-        VideoCardTile(
+        VideoTileButtonGroup(
             row = row,
             modifier = modifier,
             onVideoClick = requireNotNull(onVideoClick) { "onVideoClick is required for videoTile" },
@@ -203,9 +203,9 @@ fun VideoRow(
     }
 }
 
-/** A large-thumbnail video tile with its title and metadata grouped into one Material card. */
+/** A video tile split into two connected buttons with rounded inner corners. */
 @Composable
-private fun VideoCardTile(
+private fun VideoTileButtonGroup(
     row: VideoRowState,
     modifier: Modifier,
     onVideoClick: () -> Unit,
@@ -214,47 +214,75 @@ private fun VideoCardTile(
     tileIndex: Int,
     tileCount: Int,
 ) {
-    Card(
-        onClick = onVideoClick,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        shape = verticalShape(index = tileIndex, count = tileCount),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        if (tileIndex > 0) {
-            Box(
-                Modifier.fillMaxWidth().height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-            )
-        }
-        VideoThumbnail(
-            row = row,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RectangleShape,
-        )
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val outerCorner = MaterialTheme.shapes.largeIncreased.topStart
+    val flatCorner = CornerSize(0.dp)
+    val joinedCorner = CornerSize(16.dp)
+    val firstTile = tileIndex == 0
+    val lastTile = tileIndex == tileCount - 1
+    val thumbnailShape = RoundedCornerShape(
+        topStart = if (firstTile) outerCorner else flatCorner,
+        topEnd = if (firstTile) outerCorner else flatCorner,
+        bottomEnd = joinedCorner,
+        bottomStart = joinedCorner,
+    )
+    val detailsShape = RoundedCornerShape(
+        topStart = joinedCorner,
+        topEnd = joinedCorner,
+        bottomEnd = if (lastTile) outerCorner else flatCorner,
+        bottomStart = if (lastTile) outerCorner else flatCorner,
+    )
+    val containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f)
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        if (tileIndex > 0) VideoTileDivider()
+        Surface(
+            onClick = onVideoClick,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = row.title },
+            shape = thumbnailShape,
+            color = containerColor,
+            contentColor = contentColor,
+            tonalElevation = 1.dp,
         ) {
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            VideoThumbnail(row, Modifier.fillMaxWidth(), shape = RectangleShape)
+        }
+        Surface(
+            onClick = onVideoClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = detailsShape,
+            color = containerColor,
+            contentColor = contentColor,
+            tonalElevation = 1.dp,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    row.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
-                )
-                VideoSupportingText(row)
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        row.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
+                    )
+                    VideoSupportingText(row)
+                }
+                trailingContent?.let { it() }
             }
-            trailingContent?.let { it() }
         }
     }
+}
+
+@Composable
+private fun VideoTileDivider() {
+    Box(
+        Modifier.fillMaxWidth().height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+    )
 }
 
 /** The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge. */

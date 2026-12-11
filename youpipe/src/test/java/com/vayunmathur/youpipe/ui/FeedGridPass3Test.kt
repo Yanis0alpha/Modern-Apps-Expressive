@@ -3,6 +3,7 @@ package com.vayunmathur.youpipe.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +68,9 @@ class FeedGridPass3Test {
             }
         }
         rule.onNodeWithText("Grid Video").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Grid Video").performClick()
+        assertEquals(77L, opened)
+        opened = null
         rule.onNodeWithText("Second Grid Video").performClick()
         assertEquals(78L, opened)
     }
