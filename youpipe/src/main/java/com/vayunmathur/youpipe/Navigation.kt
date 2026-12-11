@@ -1,6 +1,10 @@
 package com.vayunmathur.youpipe
 
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.vayunmathur.library.ui.BottomBarPresentation
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
@@ -19,7 +23,15 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
     // pushed over it with no tab selected.
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        // A floating pill instead of a docked bar, labelled only where selected.
+        bottomBarPresentation = BottomBarPresentation.Floating,
+        // Behind the pill, so the strip the bar rides over matches the feed's black rather
+        // than putting a band of the theme background under a floating control.
+        modifier = Modifier.background(Color.Black),
+    ) {
         MainNavigation(backStack) {
             siblingEntries(backStack, ypvm)
             detailEntries(backStack, ypvm)

@@ -1,8 +1,14 @@
 package com.vayunmathur.library.util
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarDefaults
@@ -10,6 +16,8 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 
 /** One bottom-bar destination: label, route key and icon. */
@@ -62,6 +70,40 @@ fun BottomNavBar(modifier: Modifier = Modifier, content: @Composable () -> Unit)
         windowInsets = ShortNavigationBarDefaults.windowInsets.union(WindowInsets.ime),
         content = content,
     )
+}
+
+/**
+ * Space a [FloatingBottomNavBar] keeps from the screen edges, so it reads as a pill resting
+ * over the content instead of a bar docked to the window.
+ */
+val BottomNavBarFloatingMargin = 12.dp
+
+/** Shape of a [FloatingBottomNavBar]: a pill at any height, not a fixed corner radius. */
+private val FloatingBarShape = RoundedCornerShape(percent = 50)
+
+/**
+ * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
+ * from the window edges and lifted on a shadow instead of spanning the full width.
+ *
+ * The system insets move outward rather than inward here. A docked bar paints behind the
+ * navigation bar and pads its own content for it; a floating one has to clear that inset
+ * entirely, so the padding is applied outside the pill ([WindowInsets.navigationBars] united
+ * with the keyboard) and the bar itself is told to apply none - otherwise the pill grows a
+ * navigation-bar-tall band of empty colour underneath.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            .padding(horizontal = BottomNavBarFloatingMargin, vertical = BottomNavBarFloatingMargin / 2)
+            .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
+            .clip(FloatingBarShape),
+    ) {
+        ShortNavigationBar(windowInsets = WindowInsets(0), content = content)
+    }
 }
 
 /** One entry in a [BottomNavBar]. Pass a null [label] for an icon-only item. */

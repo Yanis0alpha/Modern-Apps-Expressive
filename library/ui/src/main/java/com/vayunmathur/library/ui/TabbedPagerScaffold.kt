@@ -234,6 +234,7 @@ fun <T : NavKey> TabbedPagerScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     leadingBottomBar: @Composable () -> Unit = {},
+    bottomBarPresentation: BottomBarPresentation = BottomBarPresentation.Docked,
     content: @Composable (T) -> Unit,
 ) {
     val current = backStack.last()
@@ -285,16 +286,12 @@ fun <T : NavKey> TabbedPagerScaffold(
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
                     leadingBottomBar()
-                    BottomNavBar {
-                        tabs.forEach { tab ->
-                            BottomNavBarItem(
-                                selected = tab.route == current,
-                                onClick = { select(tab) },
-                                icon = tab.icon ?: {},
-                                label = tab.label,
-                            )
-                        }
-                    }
+                    RouteBottomNavBar(
+                        tabs = tabs,
+                        current = current,
+                        onSelect = select,
+                        presentation = bottomBarPresentation,
+                    )
                 }
             },
         ) { padding ->

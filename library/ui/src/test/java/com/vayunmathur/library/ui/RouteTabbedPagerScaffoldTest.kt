@@ -1,6 +1,7 @@
 package com.vayunmathur.library.ui
 
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -85,5 +86,31 @@ class RouteTabbedPagerScaffoldTest {
 
         assertEquals(listOf(First), stack.backStack)
         rule.onNodeWithText("Page one").assertIsDisplayed()
+    }
+
+    /**
+     * The floating presentation labels the selected tab and nothing else: the bar is a pill,
+     * so its width goes to the destination you are on and the rest stay icon-only.
+     */
+    @Test fun floatingBarLabelsOnlyTheSelectedTab() {
+        val stack = NavBackStack<NavKey>(arrayOf(First))
+        rule.setContent {
+            TabbedPagerScaffold(
+                backStack = stack,
+                tabs = listOf(
+                    RouteTab(First, "First"),
+                    RouteTab(Second, "Second"),
+                ),
+                bottomBarPresentation = BottomBarPresentation.Floating,
+            ) { route ->
+                when (route) {
+                    First -> Text("Page one")
+                    else -> Text("Other page")
+                }
+            }
+        }
+
+        rule.onNodeWithText("First").assertIsDisplayed()
+        rule.onNodeWithText("Second").assertDoesNotExist()
     }
 }
