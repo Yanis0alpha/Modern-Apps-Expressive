@@ -77,18 +77,16 @@ internal fun VideoPlayerControllerLifecycle(
         }, MoreExecutors.directExecutor())
 
         onDispose {
-            // If we were ever in PiP (including PiP closed -> background audio), don't stop the
-            // ExoPlayer inside the service. Just release the controller connection. The service
-            // will itself switch to audio-only when PiP is dismissed to save bandwidth.
             val activity = try { context.findActivity() } catch (_: Exception) { null }
-            // Three ways to leave while the sound should go on: picture-in-picture, being in it,
-            // and the swipe/back that folds the page into the small player.
-            val keepPlaying = wasInPipMode ||
-                activity?.isInPictureInPictureMode == true ||
-                PlaybackHandoff.consume()
-            if (keepPlaying) {
-                controller?.let {
-                    // Disable video track to stop streaming video (audio-only background)
+            // Picture-in-picture, or having been in it, means the app is going to the background
+            // with the sound only: the video track is switched off so no frames are streamed for
+            // a window nobody is looking at.
+            val inPictureInPicture = wasInPipMode || activity?.isInPictureInPictureMode == true
+            // Folding into the corner is the opposite case - the picture is the whole point of
+            // the corner - so that path releases the controller and touches nothing else.
+            val folding = PlaybackHandoff.consume()
+            when {
+                inPictureInPicture -> controller?.let {
                     try {
                         it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
@@ -96,8 +94,10 @@ internal fun VideoPlayerControllerLifecycle(
                     } catch (_: Exception) {}
                     it.release()
                 }
-            } else {
-                controller?.let {
+
+                folding -> controller?.release()
+
+                else -> controller?.let {
                     it.stop()
                     it.release()
                 }
@@ -272,6 +272,14 @@ internal fun VideoPlayerMediaItemEffect(
     // 3. Updated LaunchedEffect to pass audio URI through Metadata Extras
     LaunchedEffect(controller, currentVideoStream, currentAudioStream, videoInfo.name, videoInfo.author, subtitles) {
         val player = controller ?: return@LaunchedEffect
+
+        // Whatever left the session audio-only - picture-in-picture, or the task being removed
+        // while it played - switched the video track off. Opening a video is where it comes back
+        // on, and it has to: a disabled video track is a player that runs its clock, plays its
+        // sound and draws nothing at all, not even a black frame.
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+            .build()
 
         // The session may already be playing exactly this: the corner holds the video while the
         // user browses, and re-opening it must not restart it. Comparing the media item's uri as
