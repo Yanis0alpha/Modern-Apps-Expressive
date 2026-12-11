@@ -26,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -116,7 +118,14 @@ fun FloatingBottomNavBar(
                 Row(
                     modifier = Modifier
                         .onGloballyPositioned { coordinates ->
-                            val measured = coordinates.boundsInParent()
+                            // Assembled from members only: `boundsInParent()` is an extension in
+                            // this package, and a missing import for it fails the whole build.
+                            val parent = coordinates.parentLayoutCoordinates
+                            val origin = parent?.localPositionOf(coordinates, Offset.Zero) ?: Offset.Zero
+                            val measured = Rect(
+                                origin,
+                                Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()),
+                            )
                             // Equal bounds arrive on every layout pass; writing them again would
                             // recompose the bar for nothing.
                             if (bounds[index] != measured) bounds[index] = measured
