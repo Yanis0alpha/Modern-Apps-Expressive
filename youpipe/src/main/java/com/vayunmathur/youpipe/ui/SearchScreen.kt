@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -161,27 +163,24 @@ fun SearchScreen(
                     title = stringResource(R.string.empty_recommendations),
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else if (isExpandedWidth()) {
-                FeedGrid(
-                    rows = state.recommendations,
-                    key = { it.videoID },
-                    modifier = Modifier.fillMaxSize(),
-                ) { row ->
-                    FeedVideoRow(
-                        row = row,
-                        openVideo = actions::openVideo,
-                        titleSharedKey = "youpipe-video-title-${row.videoID}",
-                        videoTile = true,
-                        overflowActions = recommendationOverflowActions(row, actions),
-                    )
-                }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(state.recommendations, key = { it.videoID }) { row ->
+                val expandedWidth = isExpandedWidth()
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = if (expandedWidth) Alignment.CenterHorizontally else Alignment.Start,
+                ) {
+                    itemsIndexed(state.recommendations, key = { _, row -> row.videoID }) { index, row ->
                         FeedVideoRow(
                             row = row,
                             openVideo = actions::openVideo,
+                            modifier = if (expandedWidth) {
+                                Modifier.widthIn(max = 760.dp).fillMaxWidth()
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
                             videoTile = true,
+                            tileIndex = index,
+                            tileCount = state.recommendations.size,
                             // Only the feed is keyed, not the search overlay above it: both are composed
                             // at once, and a video in each would give one key two origins.
                             titleSharedKey = "youpipe-video-title-${row.videoID}",

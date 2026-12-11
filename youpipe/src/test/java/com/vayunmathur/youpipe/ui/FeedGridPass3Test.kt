@@ -45,17 +45,30 @@ class FeedGridPass3Test {
     }
 
     @Test
-    fun feedVideoRow_clickOpensItsVideo() {
+    fun feedVideoRow_connectedTilesOpenTheirVideo() {
         var opened: Long? = null
-        val row = VideoRowState(77, "Grid Video", "", "Chan", "3 views", null, "chan")
+        val rows = listOf(
+            VideoRowState(77, "Grid Video", "", "Chan", "3 views", null, "chan"),
+            VideoRowState(78, "Second Grid Video", "", "Chan", "5 views", null, "chan"),
+        )
         rule.setContent {
             DynamicTheme {
-                FeedVideoRow(row = row, openVideo = { opened = it }, videoTile = true)
+                Column {
+                    rows.forEachIndexed { index, row ->
+                        FeedVideoRow(
+                            row = row,
+                            openVideo = { opened = it },
+                            videoTile = true,
+                            tileIndex = index,
+                            tileCount = rows.size,
+                        )
+                    }
+                }
             }
         }
         rule.onNodeWithText("Grid Video").assertIsDisplayed()
-        rule.onNodeWithText("Grid Video").performClick()
-        assertEquals(77L, opened)
+        rule.onNodeWithText("Second Grid Video").performClick()
+        assertEquals(78L, opened)
     }
 
     @Test

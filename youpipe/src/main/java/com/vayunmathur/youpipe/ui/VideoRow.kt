@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -127,6 +128,10 @@ fun VideoRow(
     vertical: Boolean = false,
     /** Render as a large-thumbnail card tile; requires [onVideoClick]. */
     videoTile: Boolean = false,
+    /** This tile's position in its vertical group, starting at zero. */
+    tileIndex: Int = 0,
+    /** Number of tiles in the vertical group. */
+    tileCount: Int = 1,
     /** Click action for [videoTile] mode. */
     onVideoClick: (() -> Unit)? = null,
 ) {
@@ -144,6 +149,8 @@ fun VideoRow(
             onVideoClick = requireNotNull(onVideoClick) { "onVideoClick is required for videoTile" },
             trailingContent = effectiveTrailing,
             titleSharedKey = titleSharedKey,
+            tileIndex = tileIndex,
+            tileCount = tileCount,
         )
         return
     }
@@ -204,21 +211,29 @@ private fun VideoCardTile(
     onVideoClick: () -> Unit,
     trailingContent: @Composable (() -> Unit)?,
     titleSharedKey: Any?,
+    tileIndex: Int,
+    tileCount: Int,
 ) {
     Card(
         onClick = onVideoClick,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-        shape = MaterialTheme.shapes.largeIncreased,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        shape = verticalShape(index = tileIndex, count = tileCount),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
+        if (tileIndex > 0) {
+            Box(
+                Modifier.fillMaxWidth().height(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            )
+        }
         VideoThumbnail(
             row = row,
             modifier = Modifier.fillMaxWidth(),
-            shape = verticalShape(index = 0, count = 2),
+            shape = RectangleShape,
         )
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 16.dp),
