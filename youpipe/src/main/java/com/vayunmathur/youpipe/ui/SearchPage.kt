@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -139,8 +138,7 @@ fun SearchPage(
             onClick = { searchSheetOpen = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                // Clear of the floating navigation bar, which the feed runs behind.
-                .padding(end = Spacing.lg, bottom = BottomNavBarHeight + Spacing.lg),
+                .padding(end = Spacing.lg, bottom = Spacing.lg),
         ) {
             IconRepeat()
         }
