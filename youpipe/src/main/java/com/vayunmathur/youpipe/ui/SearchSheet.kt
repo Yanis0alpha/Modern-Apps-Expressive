@@ -8,19 +8,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.ModalBottomSheet
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.rememberModalBottomSheetState
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.platform.SearchActions
@@ -74,13 +78,23 @@ internal fun SearchSheetContent(
             .imePadding()
             .padding(horizontal = Spacing.lg),
     ) {
-        OutlinedTextField(
+        // A pill, not an outlined box: filled in the card tone with no underline, so the
+        // field reads as the top of the sheet rather than as a form input sitting in it.
+        TextField(
             value = state.query,
             onValueChange = actions::setSearchQuery,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             placeholder = { Text(stringResource(UiR.string.search)) },
             leadingIcon = { IconSearch() },
+            shape = RoundedCornerShape(percent = 50),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { actions.submitSearch() }),
         )

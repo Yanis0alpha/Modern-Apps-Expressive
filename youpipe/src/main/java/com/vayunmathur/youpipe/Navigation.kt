@@ -1,6 +1,7 @@
 package com.vayunmathur.youpipe
 
 import androidx.compose.runtime.Composable
+import com.vayunmathur.library.ui.BottomBarPresentation
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
@@ -19,9 +20,13 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
     // pushed over it with no tab selected.
+    //
+    // Floating: the pill inset from the window edges and lifted over the page, so the feed
+    // runs behind it instead of stopping at a band of window no page can reach.
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = tabs,
+        bottomBarPresentation = BottomBarPresentation.Floating,
     ) {
         MainNavigation(backStack) {
             siblingEntries(backStack, ypvm)

@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import com.vayunmathur.library.util.BottomNavBarFloatingMargin
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -136,9 +138,14 @@ fun SearchPage(
         SearchScreen(state = state, actions = actions)
         FloatingActionButton(
             onClick = { searchSheetOpen = true },
+            // Lifted clear of the floating pill, which is drawn over this page: the pill's
+            // own height, the margin it keeps from the window edge, and a gap above it.
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = Spacing.lg, bottom = Spacing.lg),
+                .padding(
+                    end = Spacing.lg,
+                    bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md,
+                ),
         ) {
             IconRepeat()
         }
