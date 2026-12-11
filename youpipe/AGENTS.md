@@ -60,6 +60,8 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/domain/Recommender.kt
 ### ui/ — tabs, feed, search, library
 - com/vayunmathur/youpipe/ui/VideoPage.kt
+- com/vayunmathur/youpipe/ui/MinimizableVideoPage.kt — the page's arrival/fold layer (grows out of the bottom edge, folds into the corner)
+- com/vayunmathur/youpipe/ui/MiniPlayer.kt — the corner player, a second controller on the same session
 - com/vayunmathur/youpipe/ui/VideoPlayer.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerViewState.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerPlaybackState.kt
@@ -105,6 +107,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/platform/YouPipeUiContract.kt
 - com/vayunmathur/youpipe/platform/YouPipeVideoLoading.kt
 - com/vayunmathur/youpipe/platform/PlaybackService.kt
+- com/vayunmathur/youpipe/platform/PlaybackHandoff.kt — the hand-over that keeps the session alive when the page folds into the corner
 - com/vayunmathur/youpipe/platform/DownloadManager.kt
 - com/vayunmathur/youpipe/platform/DownloadWorker.kt
 - com/vayunmathur/youpipe/platform/SubscriptionFetchTask.kt

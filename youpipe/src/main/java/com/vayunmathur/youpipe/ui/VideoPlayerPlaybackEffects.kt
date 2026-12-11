@@ -32,6 +32,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.HistoryVideo
 import com.vayunmathur.youpipe.ui.findActivity
 import com.vayunmathur.youpipe.platform.CastPlayback
+import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.network.SponsorSegment
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -80,7 +81,11 @@ internal fun VideoPlayerControllerLifecycle(
             // ExoPlayer inside the service. Just release the controller connection. The service
             // will itself switch to audio-only when PiP is dismissed to save bandwidth.
             val activity = try { context.findActivity() } catch (_: Exception) { null }
-            val keepPlaying = wasInPipMode || activity?.isInPictureInPictureMode == true
+            // Three ways to leave while the sound should go on: picture-in-picture, being in it,
+            // and the swipe/back that folds the page into the small player.
+            val keepPlaying = wasInPipMode ||
+                activity?.isInPictureInPictureMode == true ||
+                PlaybackHandoff.consume()
             if (keepPlaying) {
                 controller?.let {
                     // Disable video track to stop streaming video (audio-only background)
@@ -296,6 +301,8 @@ internal fun VideoPlayerMediaItemEffect(
         }
 
         val mediaItem = MediaItem.Builder()
+            // The small player reads the id back off the session to re-open this video.
+            .setMediaId(videoInfo.videoID.toString())
             .setUri(currentVideoStream.url)
             .setSubtitleConfigurations(subtitleConfigs)
             .setMediaMetadata(metadataBuilder.build())
@@ -309,6 +316,7 @@ internal fun VideoPlayerMediaItemEffect(
         // keeps the current position on reloads for exactly this reason.
         val startAt = mediaItemStartPositionMs(startedState.value, timeWatched, player.currentPosition)
         startedState.value = true
+        PlaybackHandoff.markPlaying()
         player.setMediaItem(mediaItem, startAt)
         player.prepare()
         CastPlayback.update { it.copy(positionMs = startAt) }

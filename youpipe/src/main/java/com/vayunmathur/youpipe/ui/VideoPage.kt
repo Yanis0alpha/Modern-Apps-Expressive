@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import com.vayunmathur.youpipe.platform.clearVideoError
 import com.vayunmathur.youpipe.platform.loadVideo
 import com.vayunmathur.youpipe.network.videoIDtoURL
 import com.vayunmathur.youpipe.platform.DownloadManager
+import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import kotlin.time.Instant
 
 /** Immutable value describing video chapter; carries time, title, previewURL. */
@@ -216,95 +218,112 @@ fun VideoPage(
         onDispose { if (CastPlayback.onNavigate === handler) CastPlayback.onNavigate = null }
     }
 
-    VideoDetailScreen(
-        state = VideoDetailUiState(
-            loaded = videoData != null,
-            title = videoData?.title.orEmpty(),
-            byline = videoData?.let {
-                if (it.views < 0) {
-                    resources.getString(
-                        R.string.video_info_paid_format,
-                        it.author,
-                        uploadTimeAgo(context, it.uploadDate),
+    MinimizableVideoPage(
+        fullscreen = isFullscreen,
+        onExitFullscreen = {
+            isFullscreen = false
+            fullscreenFromRotation = false
+            autoFullscreenSuppressed = isLandscape
+        },
+        // The player's dispose leaves the session alone on this path: the corner picks the
+        // video up from the service the moment this page is gone.
+        onMinimized = {
+            PlaybackHandoff.handOff()
+            backStack.pop()
+        },
+    ) { playerModifier ->
+        VideoDetailScreen(
+            state = VideoDetailUiState(
+                loaded = videoData != null,
+                title = videoData?.title.orEmpty(),
+                byline = videoData?.let {
+                    if (it.views < 0) {
+                        resources.getString(
+                            R.string.video_info_paid_format,
+                            it.author,
+                            uploadTimeAgo(context, it.uploadDate),
+                        )
+                    } else {
+                        resources.getString(
+                            R.string.video_info_format,
+                            it.author,
+                            countString(context, it.views),
+                            uploadTimeAgo(context, it.uploadDate),
+                        )
+                    }
+                }.orEmpty(),
+                authorThumbnailURL = videoData?.authorThumbnail.orEmpty(),
+                authorURL = videoData?.authorURL.orEmpty(),
+                description = videoData?.description.orEmpty(),
+                comments = comments,
+                relatedVideos = relatedVideos.map { related ->
+                    val relatedDeArrow = if (deArrowEnabled) deArrowCache[related.videoID] else null
+                    val watched = progressById[related.videoID] ?: 0L
+                    videoRowState(
+                        context = context,
+                        videoInfo = related,
+                        showAuthor = true,
+                        percentWatched = watchedPercent(watched, related.duration),
+                        deArrowTitle = relatedDeArrow?.title,
+                        deArrowThumbnailURL = relatedDeArrow?.thumbnailUrl,
                     )
-                } else {
-                    resources.getString(
-                        R.string.video_info_format,
-                        it.author,
-                        countString(context, it.views),
-                        uploadTimeAgo(context, it.uploadDate),
+                },
+                videoStreams = videoStreams,
+                audioStreams = audioStreams,
+                downloaded = downloadedVideo != null,
+                downloadProgress = activeDownloads[videoID]?.progress?.toFloat(),
+            ),
+            actions = object : VideoDetailActions {
+                override fun openChannel() {
+                    videoData?.let { backStack.add(Route.ChannelPage(it.authorURL)) }
+                }
+
+                override fun openVideo(videoID: Long) {
+                    backStack.add(Route.VideoPage(videoID))
+                }
+
+                override fun openDownloadOptions() {
+                    backStack.add(Route.DownloadOptionsDialog(videoID))
+                }
+
+                override fun download(videoUrl: String, audioUrl: String?) {
+                    val data = videoData ?: return
+                    DownloadManager.enqueueDownload(
+                        context,
+                        VideoInfo(data.title, videoID, data.duration, data.views, data.uploadDate, data.thumbnailURL, data.author),
+                        videoUrl,
+                        audioUrl,
                     )
                 }
-            }.orEmpty(),
-            authorThumbnailURL = videoData?.authorThumbnail.orEmpty(),
-            authorURL = videoData?.authorURL.orEmpty(),
-            description = videoData?.description.orEmpty(),
-            comments = comments,
-            relatedVideos = relatedVideos.map { related ->
-                val relatedDeArrow = if (deArrowEnabled) deArrowCache[related.videoID] else null
-                val watched = progressById[related.videoID] ?: 0L
-                videoRowState(
-                    context = context,
-                    videoInfo = related,
-                    showAuthor = true,
-                    percentWatched = watchedPercent(watched, related.duration),
-                    deArrowTitle = relatedDeArrow?.title,
-                    deArrowThumbnailURL = relatedDeArrow?.thumbnailUrl,
-                )
+
+                override fun cancelDownload() {
+                    DownloadManager.cancelDownload(context, videoID)
+                }
+
+                override fun deleteDownload() {
+                    downloadedVideo?.let { ypvm.deleteDownloadedVideo(it) }
+                }
+
+                override fun addToPlaylist() {
+                    backStack.add(Route.AddToPlaylist(videoID))
+                }
+
+                override fun share() {
+                    ExternalIntents.shareText(context, videoIDtoURL(videoID))
+                }
             },
-            videoStreams = videoStreams,
-            audioStreams = audioStreams,
-            downloaded = downloadedVideo != null,
-            downloadProgress = activeDownloads[videoID]?.progress?.toFloat(),
-        ),
-        actions = object : VideoDetailActions {
-            override fun openChannel() {
-                videoData?.let { backStack.add(Route.ChannelPage(it.authorURL)) }
-            }
-
-            override fun openVideo(videoID: Long) {
-                backStack.add(Route.VideoPage(videoID))
-            }
-
-            override fun openDownloadOptions() {
-                backStack.add(Route.DownloadOptionsDialog(videoID))
-            }
-
-            override fun download(videoUrl: String, audioUrl: String?) {
-                val data = videoData ?: return
-                DownloadManager.enqueueDownload(
-                    context,
-                    VideoInfo(data.title, videoID, data.duration, data.views, data.uploadDate, data.thumbnailURL, data.author),
-                    videoUrl,
-                    audioUrl,
-                )
-            }
-
-            override fun cancelDownload() {
-                DownloadManager.cancelDownload(context, videoID)
-            }
-
-            override fun deleteDownload() {
-                downloadedVideo?.let { ypvm.deleteDownloadedVideo(it) }
-            }
-
-            override fun addToPlaylist() {
-                backStack.add(Route.AddToPlaylist(videoID))
-            }
-
-            override fun share() {
-                ExternalIntents.shareText(context, videoIDtoURL(videoID))
-            }
-        },
-        fullscreen = isFullscreen,
-        titleSharedKey = "youpipe-video-title-$videoID",
-    ) {
-        videoData?.let { data ->
-            if (videoStreams.isNotEmpty()) {
-                VideoPlayer(ypvm, VideoInfo(data.title, videoID, data.duration, data.views, data.uploadDate, data.thumbnailURL, data.author), videoStreams, audioStreams, subtitles, segments, isFullscreen) { fullscreen ->
-                    isFullscreen = fullscreen
-                    fullscreenFromRotation = false
-                    autoFullscreenSuppressed = !fullscreen && isLandscape
+            fullscreen = isFullscreen,
+            titleSharedKey = "youpipe-video-title-$videoID",
+        ) {
+            videoData?.let { data ->
+                if (videoStreams.isNotEmpty()) {
+                    Box(playerModifier) {
+                        VideoPlayer(ypvm, VideoInfo(data.title, videoID, data.duration, data.views, data.uploadDate, data.thumbnailURL, data.author), videoStreams, audioStreams, subtitles, segments, isFullscreen) { fullscreen ->
+                            isFullscreen = fullscreen
+                            fullscreenFromRotation = false
+                            autoFullscreenSuppressed = !fullscreen && isLandscape
+                        }
+                    }
                 }
             }
         }
