@@ -3,6 +3,10 @@ package com.vayunmathur.youpipe
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
+/** Stable Home-only shared-title key so another composed feed cannot match this recommendation. */
+internal fun homeRecommendationVideoTitleSharedKey(videoID: Long): String =
+    "youpipe-home-recommendation-title-$videoID"
+
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
@@ -26,9 +30,12 @@ sealed interface Route : NavKey {
     @Serializable
     data object Settings : Route
 
-    /** Immutable value describing video page; carries videoID. */
+    /** Video page plus the exact feed title origin, when it has a matching shared-text source. */
     @Serializable
-    data class VideoPage(val videoID: Long) : Route
+    data class VideoPage(
+        val videoID: Long,
+        val titleSharedKey: String? = "youpipe-video-title-$videoID",
+    ) : Route
 
     /** Immutable value describing channel page; carries channelID. */
     @Serializable

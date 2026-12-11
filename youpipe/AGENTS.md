@@ -73,7 +73,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/ui/VideoDetailScreen.kt
 - com/vayunmathur/youpipe/ui/VideoFormatting.kt
 - com/vayunmathur/youpipe/ui/VideoSections.kt
-- com/vayunmathur/youpipe/ui/VideoRow.kt — shared row plus thumbnail/details button segments with rounded inner joins
+- com/vayunmathur/youpipe/ui/VideoRow.kt — shared row plus Home feed thumbnail/details buttons with M3 Expressive S-size joins
 - com/vayunmathur/youpipe/ui/FeedVideoRow.kt — recommendation-feed video binder
 - com/vayunmathur/youpipe/ui/FeedGrid.kt
 - com/vayunmathur/youpipe/ui/SearchPage.kt

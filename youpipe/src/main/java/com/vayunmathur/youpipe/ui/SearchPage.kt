@@ -134,12 +134,16 @@ fun SearchPage(
                     youPipeViewModel.performSearch()
                     return false
                 }
-                backStack.add(Route.VideoPage(watchID))
+                backStack.add(Route.VideoPage(watchID, titleSharedKey = null))
                 return true
             }
 
             override fun openVideo(videoID: Long) {
-                backStack.add(Route.VideoPage(videoID))
+                backStack.add(Route.VideoPage(videoID, titleSharedKey = null))
+            }
+
+            override fun openVideo(videoID: Long, titleSharedKey: String?) {
+                backStack.add(Route.VideoPage(videoID, titleSharedKey))
             }
 
             override fun openChannel(channelID: String) {

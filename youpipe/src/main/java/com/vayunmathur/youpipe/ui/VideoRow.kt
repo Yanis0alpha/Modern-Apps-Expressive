@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -203,7 +204,7 @@ fun VideoRow(
     }
 }
 
-/** A video tile split into two connected buttons with rounded inner corners. */
+/** A video tile split into two connected buttons using the M3 Expressive S-size joins. */
 @Composable
 private fun VideoTileButtonGroup(
     row: VideoRowState,
@@ -214,9 +215,11 @@ private fun VideoTileButtonGroup(
     tileIndex: Int,
     tileCount: Int,
 ) {
-    val outerCorner = MaterialTheme.shapes.largeIncreased.topStart
+    // The reference ButtonGroup uses a 40dp S button, whose fully-round outer corners are 20dp.
+    // Keep that visual radius while letting the thumbnail itself retain its large 16:9 size.
+    val outerCorner = CornerSize(20.dp)
     val flatCorner = CornerSize(0.dp)
-    val joinedCorner = CornerSize(16.dp)
+    val joinedCorner = CornerSize(8.dp)
     val firstTile = tileIndex == 0
     val lastTile = tileIndex == tileCount - 1
     val thumbnailShape = RoundedCornerShape(
@@ -246,6 +249,7 @@ private fun VideoTileButtonGroup(
         ) {
             VideoThumbnail(row, Modifier.fillMaxWidth(), shape = RectangleShape)
         }
+        Spacer(Modifier.fillMaxWidth().height(2.dp))
         Surface(
             onClick = onVideoClick,
             modifier = Modifier.fillMaxWidth(),

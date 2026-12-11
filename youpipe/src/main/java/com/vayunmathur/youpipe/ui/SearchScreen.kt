@@ -44,6 +44,7 @@ import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.toShape
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
+import com.vayunmathur.youpipe.homeRecommendationVideoTitleSharedKey
 import com.vayunmathur.youpipe.platform.SearchActions
 import com.vayunmathur.youpipe.platform.SearchResultRow
 import com.vayunmathur.youpipe.platform.SearchUiState
@@ -170,9 +171,10 @@ fun SearchScreen(
                     horizontalAlignment = if (expandedWidth) Alignment.CenterHorizontally else Alignment.Start,
                 ) {
                     itemsIndexed(state.recommendations, key = { _, row -> row.videoID }) { index, row ->
+                        val titleSharedKey = homeRecommendationVideoTitleSharedKey(row.videoID)
                         FeedVideoRow(
                             row = row,
-                            openVideo = actions::openVideo,
+                            openVideo = { videoID -> actions.openVideo(videoID, titleSharedKey) },
                             modifier = if (expandedWidth) {
                                 Modifier.widthIn(max = 760.dp).fillMaxWidth()
                             } else {
@@ -181,9 +183,9 @@ fun SearchScreen(
                             videoTile = true,
                             tileIndex = index,
                             tileCount = state.recommendations.size,
-                            // Only the feed is keyed, not the search overlay above it: both are composed
-                            // at once, and a video in each would give one key two origins.
-                            titleSharedKey = "youpipe-video-title-${row.videoID}",
+                            // Namespace the source to this Home row and pass the same key to its
+                            // destination; other simultaneously composed feeds cannot steal the title.
+                            titleSharedKey = titleSharedKey,
                             overflowActions = recommendationOverflowActions(row, actions),
                         )
                     }

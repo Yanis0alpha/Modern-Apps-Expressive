@@ -68,6 +68,7 @@ class FeedGridPass3Test {
             }
         }
         rule.onNodeWithText("Grid Video").assertIsDisplayed()
+        rule.onNodeWithText("Second Grid Video").assertExists()
         rule.onNodeWithContentDescription("Grid Video").performClick()
         assertEquals(77L, opened)
         opened = null

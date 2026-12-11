@@ -85,6 +85,12 @@ interface SearchActions {
     fun submitSearch(): Boolean = false
 
     fun openVideo(videoID: Long) {}
+
+    /** Open a video from a title that owns [titleSharedKey], if that title should morph. */
+    fun openVideo(videoID: Long, titleSharedKey: String?) {
+        openVideo(videoID)
+    }
+
     fun openChannel(channelID: String) {}
     fun notInterested(channelKey: String) {}
     fun moreLikeThis(channelKey: String) {}

@@ -67,6 +67,7 @@ class RootSlice3RouteTest {
     @Test
     fun routeVariantsCarryPayloads() {
         assertEquals(42L, Route.VideoPage(42L).videoID)
+        assertEquals("youpipe-video-title-42", Route.VideoPage(42L).titleSharedKey)
         assertEquals("UC123", Route.ChannelPage("UC123").channelID)
         assertEquals("music", Route.SubscriptionVideosPage("music").category)
         assertEquals(null, Route.SubscriptionVideosPage(null).category)
@@ -82,6 +83,16 @@ class RootSlice3RouteTest {
         assertEquals(Route.Settings, tabRoute(4))
         assertEquals(Route.Home, tabRoute(99))
         assertEquals(Route.Home, tabRoute(-1))
+    }
+
+    @Test
+    fun videoRouteKeepsItsSpecificTitleOrigin() {
+        val titleKey = homeRecommendationVideoTitleSharedKey(42L)
+        val route = Route.VideoPage(42L, titleKey)
+
+        assertEquals(42L, route.videoID)
+        assertEquals(titleKey, route.titleSharedKey)
+        assertNotEquals(Route.VideoPage(42L), route)
     }
 
     @Test

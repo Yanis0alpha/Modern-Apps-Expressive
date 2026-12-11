@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.youpipe.homeRecommendationVideoTitleSharedKey
 import com.vayunmathur.youpipe.platform.SearchActions
 import com.vayunmathur.youpipe.platform.SearchResultRow
 import com.vayunmathur.youpipe.platform.SearchUiState
@@ -30,11 +31,19 @@ class SearchInteractionsPass3Test {
         val queries = mutableListOf<String>()
         var submits = 0
         val openedVideos = mutableListOf<Long>()
+        val openedTitleKeys = mutableListOf<String?>()
         val openedChannels = mutableListOf<String>()
         val events = mutableListOf<String>()
         override fun setSearchQuery(query: String) { queries += query }
         override fun submitSearch(): Boolean { submits++; return submitResult }
-        override fun openVideo(videoID: Long) { openedVideos += videoID }
+        override fun openVideo(videoID: Long) {
+            openedVideos += videoID
+            openedTitleKeys += null
+        }
+        override fun openVideo(videoID: Long, titleSharedKey: String?) {
+            openedVideos += videoID
+            openedTitleKeys += titleSharedKey
+        }
         override fun openChannel(channelID: String) { openedChannels += channelID }
         override fun notInterested(channelKey: String) { events += "not:$channelKey" }
         override fun moreLikeThis(channelKey: String) { events += "more:$channelKey" }
@@ -60,6 +69,28 @@ class SearchInteractionsPass3Test {
         rule.onNodeWithText("Feed Video").assertIsDisplayed()
         rule.onNodeWithText("Feed Video").performClick()
         assertEquals(listOf(5L), actions.openedVideos)
+        assertEquals(
+            listOf(homeRecommendationVideoTitleSharedKey(5L)),
+            actions.openedTitleKeys,
+        )
+    }
+
+    @Test
+    fun searchOverlayResult_doesNotReuseHomeRecommendationTitleOrigin() {
+        val actions = RecordingActions()
+        val state = SearchUiState(
+            query = "seed",
+            results = listOf(SearchResultRow.Video(row(5, "Search Result Video"))),
+            // Same video can exist in both surfaces; the search result has no shared-title source.
+            recommendations = listOf(row(5, "Home Recommendation")),
+        )
+        rule.setContent { SearchScreen(state, actions) }
+        rule.onNode(hasSetTextAction()).performClick()
+        rule.waitUntilExactlyOneExists(hasText("Search Result Video"), timeoutMillis = 10_000)
+        rule.onNodeWithText("Search Result Video").performClick()
+
+        assertEquals(listOf(5L), actions.openedVideos)
+        assertEquals(listOf(null), actions.openedTitleKeys)
     }
 
     @Test

@@ -47,7 +47,7 @@ internal fun EntryProviderScope<Route>.detailEntries(
     // a morph only works against a crossfade - the immersive scale would move the target while
     // the title is still on its way to it.
     entry<Route.VideoPage>(metadata = MorphPage()) {
-        VideoPage(backStack, ypvm, it.videoID)
+        VideoPage(backStack, ypvm, it.videoID, it.titleSharedKey)
     }
     // Morph: a subscription row carries its avatar and name up into the header here. The other
     // ways in - a search result, a video's author line - are unkeyed and simply crossfade.

@@ -83,6 +83,7 @@ fun VideoPage(
     backStack: NavBackStack<Route>,
     ypvm: YouPipeViewModel,
     videoID: Long,
+    titleSharedKey: String? = "youpipe-video-title-$videoID",
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -297,7 +298,7 @@ fun VideoPage(
             }
         },
         fullscreen = isFullscreen,
-        titleSharedKey = "youpipe-video-title-$videoID",
+        titleSharedKey = titleSharedKey,
     ) {
         videoData?.let { data ->
             if (videoStreams.isNotEmpty()) {
