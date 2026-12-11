@@ -3,6 +3,8 @@ package com.vayunmathur.library.ui
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
+import com.vayunmathur.library.util.FloatingBottomNavBar
+import com.vayunmathur.library.util.FloatingBottomNavBarItem
 import com.vayunmathur.library.util.NavKey
 
 /**
@@ -44,12 +46,18 @@ internal fun <T : NavKey> RouteBottomNavBar(
             }
         }
 
-        BottomBarPresentation.Floating -> FloatingBottomNavBar(
-            items = tabs.map { tab -> FloatingNavItem(tab.label, tab.icon ?: {}) },
-            // -1 when a detail route sits over the tabs: the bar then shows no pill at all
-            // rather than highlighting a destination the page is not in.
-            selectedIndex = tabs.indexOfFirst { it.route == current },
-            onSelect = { index -> tabs.getOrNull(index)?.let(onSelect) },
-        )
+        BottomBarPresentation.Floating -> FloatingBottomNavBar {
+            tabs.forEach { tab ->
+                val selected = tab.route == current
+                FloatingBottomNavBarItem(
+                    selected = selected,
+                    onClick = { onSelect(tab) },
+                    icon = tab.icon ?: {},
+                    // A null label is the bar's "icon-only": an unselected destination keeps its
+                    // icon, and only the selected one draws its name beside its icon.
+                    label = tab.label.takeIf { selected },
+                )
+            }
+        }
     }
 }
