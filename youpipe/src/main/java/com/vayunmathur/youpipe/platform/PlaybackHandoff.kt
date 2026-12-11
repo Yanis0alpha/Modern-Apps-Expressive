@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.platform
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 
 /**
@@ -37,6 +38,27 @@ object PlaybackHandoff {
     fun releaseCorner() {
         cornerWanted.value = false
     }
+
+    /**
+     * The videos the corner has played, most recent last.
+     *
+     * "Previous" there cannot mean "the screen before this one" - the corner has no stack, that
+     * is the whole point of it - so it means the video this one replaced. Only videos that the
+     * corner stepped away from are on it: the first video of a session has nothing behind it and
+     * says so rather than guessing.
+     */
+    private val cornerHistory = mutableStateListOf<Long>()
+
+    /** How many videos "previous" can go back to. Read in composition, so it stays observable. */
+    val cornerHistoryCount: Int get() = cornerHistory.size
+
+    /** Notes the video being left behind, so "previous" can come back to it. */
+    fun pushCornerVideo(videoID: Long) {
+        if (cornerHistory.lastOrNull() != videoID) cornerHistory.add(videoID)
+    }
+
+    /** Takes the video behind this one, if there is one. */
+    fun popCornerVideo(): Long? = cornerHistory.removeLastOrNull()
 
     /** The video screen is leaving on purpose, keeping the sound going. */
     fun handOff() {

@@ -50,6 +50,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
         // there is a video to draw.
         MiniPlayer(
             backStack = backStack,
+            ypvm = ypvm,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(

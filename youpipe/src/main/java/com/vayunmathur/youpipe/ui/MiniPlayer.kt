@@ -4,28 +4,28 @@ import android.content.ComponentName
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -38,10 +38,12 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
+import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -52,39 +54,41 @@ import kotlinx.coroutines.launch
  */
 private const val ExitTransitionMillis = 400L
 
-/**
- * The corner's long edge. The short one follows the video: a landscape video gets a wide, short
- * window and a vertical one gets a tall, narrow one, so the picture is never letterboxed into a
- * shape that has nothing to do with it.
- */
-private val MiniPlayerMaxSide = 168.dp
+/** How long the controls stay up after the corner is tapped. */
+private const val ControlsMillis = 4_000L
 
-/** How far down the corner has to be dragged before letting go closes it. */
-private val MiniPlayerDismissDistance = 56.dp
+/**
+ * The corner's long edge at rest. The short one follows the video: a landscape video gets a wide,
+ * short window and a vertical one gets a tall, narrow one, so the picture is never letterboxed into
+ * a shape that has nothing to do with it.
+ */
+private val MiniPlayerSide = 168.dp
 
 /** 16:9, until the player says otherwise. */
 private const val DefaultAspectRatio = 16f / 9f
 
 /**
- * The video, shrunk into the corner and still playing.
+ * The video, shrunk into a floating window over every page and still playing.
  *
  * It reads the session rather than the page: the page is gone by the time this is on screen, and
  * the sound is coming out of [PlaybackService], so a second controller on the same session is all
  * this needs. That also means it survives a tab switch, a channel page, a search - anywhere the
  * video screen is not.
  *
- * Tapping it re-opens the video. Dragging it down and letting go past
- * [MiniPlayerDismissDistance] closes it, and so does the cross in its corner.
+ * It is dragged sideways to either edge and settles on whichever one it was let go nearer to, and
+ * on the right it rides above the search button rather than covering it. Dragging it down closes
+ * it, and so does the cross in its corner. A tap does not open the video any more: it shows the
+ * controls, because opening a video from here is what the controls are for and every other tap
+ * would mean leaving the page being browsed.
  *
- * It holds its controller from the first frame of the fold until a video screen is opened again,
- * and not for the life of the process: the session must never be left with no controller at all
- * while it is being handed over - that is when it decides it is finished and lets the player go -
- * but it does not need a second one while a full-screen video is playing.
+ * Holding a corner of it and dragging resizes it, the way a window is resized: the picture keeps
+ * its shape, and the next video starts at the default size again.
  */
 @OptIn(UnstableApi::class)
 @Composable
 fun MiniPlayer(
     backStack: NavBackStack<Route>,
+    ypvm: YouPipeViewModel,
     modifier: Modifier = Modifier,
 ) {
     if (!PlaybackHandoff.cornerWanted.value) return
@@ -112,16 +116,25 @@ fun MiniPlayer(
     val player = controller ?: return
     var item by remember { mutableStateOf<MediaItem?>(null) }
     var playbackState by remember { mutableStateOf(Player.STATE_IDLE) }
+    var isPlaying by remember { mutableStateOf(false) }
     var aspectRatio by remember { mutableStateOf(DefaultAspectRatio) }
+    val controlsVisibleState = remember { mutableStateOf(false) }
+    var controlsVisible by controlsVisibleState
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 item = mediaItem
+                // The controls were for the video that has just been replaced.
+                controlsVisible = false
             }
 
             override fun onPlaybackStateChanged(state: Int) {
                 playbackState = state
+            }
+
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -134,6 +147,7 @@ fun MiniPlayer(
         player.addListener(listener)
         item = player.currentMediaItem
         playbackState = player.playbackState
+        isPlaying = player.isPlaying
         // The corner is usually built on a video that has already drawn a frame, so the listener
         // above may never be told the size of it.
         val size = player.videoSize
@@ -146,7 +160,7 @@ fun MiniPlayer(
     // Nothing loaded, the full screen already showing it, or nothing left to show: stopped and
     // finished both mean the corner would be a frozen frame.
     val videoOnScreen = backStack.backStack.any { it is Route.VideoPage }
-    // The video's id rides on the media item, so tapping the corner can push the screen back on.
+    // The video's id rides on the media item, so the corner knows which video it is playing.
     val videoID = item?.mediaId?.toLongOrNull()
     if (item == null || videoOnScreen || videoID == null) return
     if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) return
@@ -167,41 +181,72 @@ fun MiniPlayer(
     }
 
     // Square to 2.4:1 either way: a vertical video gets a narrow, tall window rather than being
-    // squeezed into a wide one, and a very tall one cannot grow past the corner.
+    // squeezed into a wide one, and a very tall one cannot grow past the corner. The pinch only
+    // scales the long edge, and starts over with every video.
     val aspect = aspectRatio.coerceIn(0.4f, 2.4f)
-    val width = if (aspect >= 1f) MiniPlayerMaxSide else MiniPlayerMaxSide * aspect
-    val height = if (aspect >= 1f) MiniPlayerMaxSide / aspect else MiniPlayerMaxSide
+    val sizeScaleState = remember(videoID) { mutableStateOf(1f) }
+    val sizeScale by sizeScaleState
+    val side = (MiniPlayerSide * sizeScale).coerceIn(MiniPlayerMinSide, MiniPlayerMaxSide)
+    val width = if (aspect >= 1f) side else side * aspect
+    val height = if (aspect >= 1f) side / aspect else side
 
-    val drag = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    val widthPx = with(density) { width.toPx() }
+    val marginPx = with(density) { Spacing.lg.toPx() }
+    // How far it can travel: the window is placed one margin in from the left, so the far side is
+    // the width less both margins.
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
+    val maxX = (containerWidthPx - widthPx - 2 * marginPx).coerceAtLeast(0f)
+
+    val offsetX = remember { Animatable(0f) }
+    val liftY = remember { Animatable(0f) }
+    val dragY = remember { Animatable(0f) }
+    val onRightState = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val dismissAt = with(LocalDensity.current) { MiniPlayerDismissDistance.toPx() }
+
+    val widthPxState = rememberUpdatedState(widthPx)
+    val maxXState = rememberUpdatedState(maxX)
+
+    // A wider window cannot stay further right than the edge allows.
+    LaunchedEffect(maxX) {
+        if (offsetX.value > maxX) offsetX.snapTo(maxX)
+    }
+
+    val videoState by ypvm.videoState.collectAsState()
+    val related = videoState.relatedVideos
+    val canGoNext = videoState.videoID == videoID && related.isNotEmpty()
+    val canGoPrevious = PlaybackHandoff.cornerHistoryCount > 0
+
+    LaunchedEffect(controlsVisible) {
+        if (controlsVisible) {
+            delay(ControlsMillis)
+            controlsVisible = false
+        }
+    }
 
     Box(
         modifier = modifier
             .size(width = width, height = height)
-            .graphicsLayer { translationY = drag.value }
+            .graphicsLayer {
+                translationX = offsetX.value
+                translationY = liftY.value + dragY.value
+            }
             .clip(RoundedCornerShape(12.dp))
             .background(Color.Black)
-            .pointerInput(videoID) {
-                detectTapGestures { backStack.add(Route.VideoPage(videoID)) }
-            }
-            .pointerInput(videoID) {
-                detectVerticalDragGestures(
-                    onDragEnd = {
-                        if (drag.value > dismissAt) {
-                            player.stop()
-                        } else {
-                            scope.launch { drag.animateTo(0f) }
-                        }
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        change.consume()
-                        scope.launch {
-                            drag.snapTo((drag.value + dragAmount).coerceAtLeast(0f))
-                        }
-                    },
-                )
-            },
+            // One gesture for the four things a finger can mean here; see cornerGestures.
+            .cornerGestures(
+                gestureKey = videoID,
+                offsetX = offsetX,
+                liftY = liftY,
+                dragY = dragY,
+                sizeScale = sizeScaleState,
+                controlsVisible = controlsVisibleState,
+                onRight = onRightState,
+                widthPx = widthPxState,
+                maxX = maxXState,
+                scope = scope,
+                onClose = { player.stop() },
+            )
     ) {
         key(settled) {
             PlayerSurface(
@@ -210,11 +255,39 @@ fun MiniPlayer(
                 surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
             )
         }
-        IconButton(
-            onClick = { player.stop() },
-            modifier = Modifier.align(Alignment.TopEnd).size(32.dp),
-        ) {
-            IconClose(Modifier.size(16.dp))
+        if (controlsVisible) {
+            MiniPlayerControls(
+                playing = isPlaying,
+                canGoPrevious = canGoPrevious,
+                canGoNext = canGoNext,
+                onPrevious = {
+                    PlaybackHandoff.popCornerVideo()?.let { previous ->
+                        PlaybackHandoff.pushCornerVideo(videoID)
+                        scope.launch { playInCorner(ypvm, player, previous) }
+                    }
+                },
+                onPlayPause = {
+                    if (player.isPlaying) player.pause() else player.play()
+                },
+                onNext = {
+                    // The same rule the television remote uses: forward is the first related
+                    // video, and there is no forward when there is none.
+                    related.firstOrNull()?.let { next ->
+                        PlaybackHandoff.pushCornerVideo(videoID)
+                        scope.launch { playInCorner(ypvm, player, next.videoID) }
+                    }
+                },
+                onExpand = { backStack.add(Route.VideoPage(videoID)) },
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        if (!controlsVisible) {
+            IconButton(
+                onClick = { player.stop() },
+                modifier = Modifier.align(Alignment.TopEnd).size(32.dp),
+            ) {
+                IconClose(Modifier.size(16.dp))
+            }
         }
     }
 }

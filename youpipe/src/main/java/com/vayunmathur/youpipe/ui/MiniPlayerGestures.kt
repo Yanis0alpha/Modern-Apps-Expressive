@@ -1,0 +1,144 @@
+package com.vayunmathur.youpipe.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.Spacing
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/** How far a corner can be pinched down to, and blown up to, by dragging it after a long press. */
+internal val MiniPlayerMinSide = 96.dp
+internal val MiniPlayerMaxSide = 280.dp
+
+/** How far down the corner has to be dragged before letting go closes it. */
+internal val MiniPlayerDismissDistance = 56.dp
+
+/**
+ * What the corner is lifted by on the right-hand side so it does not sit on the search button,
+ * which is pinned to the same corner: the button's own side, and a gap above it.
+ */
+internal val MiniPlayerFabClearance = 56.dp + Spacing.lg
+
+/** What a finger is doing on the corner. Decided once - when the slop is crossed, or when the
+ *  press is held - and kept for the rest of the gesture. */
+private enum class Mode { None, Move, Dismiss, Resize }
+
+/**
+ * Everything a finger can do to the corner, as one gesture.
+ *
+ * Four separate detectors would fight over the same drags - a resize that begins with a long press
+ * is also a drag, and a sideways drag is also a drag downwards - so the mode is decided once, by
+ * whatever the finger does first, and nothing else is consulted afterwards.
+ *
+ * | finger | means |
+ * | --- | --- |
+ * | tap | show or hide the controls |
+ * | sideways drag | move the window; it settles on the nearer edge when let go |
+ * | downward drag | push it away; past [MiniPlayerDismissDistance] it closes |
+ * | long press, then drag | resize, away from the anchored corner or towards it |
+ *
+ * The state it moves is handed in rather than captured, so the gesture keeps working across
+ * recompositions while it is in progress.
+ */
+@Suppress("LongParameterList")
+internal fun Modifier.cornerGestures(
+    gestureKey: Any?,
+    offsetX: Animatable<Float, AnimationVector1D>,
+    liftY: Animatable<Float, AnimationVector1D>,
+    dragY: Animatable<Float, AnimationVector1D>,
+    sizeScale: MutableState<Float>,
+    controlsVisible: MutableState<Boolean>,
+    onRight: MutableState<Boolean>,
+    widthPx: State<Float>,
+    maxX: State<Float>,
+    scope: CoroutineScope,
+    onClose: () -> Unit,
+): Modifier = pointerInput(gestureKey) {
+    // Settled on the nearer edge, and - on the right - lifted clear of the search button.
+    fun settle() {
+        scope.launch {
+            val right = offsetX.value > maxX.value / 2f
+            onRight.value = right
+            launch { liftY.animateTo(if (right) -MiniPlayerFabClearance.toPx() else 0f) }
+            offsetX.animateTo(if (right) maxX.value else 0f)
+        }
+    }
+
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = true)
+        var mode = Mode.None
+        var dxTotal = 0f
+        var dyTotal = 0f
+        var resizeBaseWidth = widthPx.value
+        var resizeBaseScale = sizeScale.value
+        var resizeGrowth = 0f
+        var lastX = down.position.x
+        var lastY = down.position.y
+        val slop = viewConfiguration.touchSlop
+        val longPressMs = viewConfiguration.longPressTimeoutMillis
+        val dismissAt = MiniPlayerDismissDistance.toPx()
+        val minWidthPx = MiniPlayerMinSide.toPx()
+        val maxWidthPx = MiniPlayerMaxSide.toPx()
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) {
+                when (mode) {
+                    Mode.None -> controlsVisible.value = !controlsVisible.value
+                    Mode.Move -> settle()
+                    Mode.Dismiss -> if (dragY.value > dismissAt) {
+                        onClose()
+                    } else {
+                        scope.launch { dragY.animateTo(0f) }
+                    }
+                    Mode.Resize -> Unit
+                }
+                break
+            }
+            val dx = change.position.x - lastX
+            val dy = change.position.y - lastY
+            lastX = change.position.x
+            lastY = change.position.y
+            if (mode == Mode.None) {
+                dxTotal += dx
+                dyTotal += dy
+                if (change.uptimeMillis - down.uptimeMillis >= longPressMs) {
+                    mode = Mode.Resize
+                    resizeBaseWidth = widthPx.value
+                    resizeBaseScale = sizeScale.value
+                    resizeGrowth = 0f
+                } else if (abs(dxTotal) > slop || abs(dyTotal) > slop) {
+                    mode = if (abs(dxTotal) > abs(dyTotal)) Mode.Move else Mode.Dismiss
+                }
+            }
+            if (mode == Mode.None) continue
+            change.consume()
+            when (mode) {
+                Mode.Move -> scope.launch {
+                    offsetX.snapTo((offsetX.value + dx).coerceIn(0f, maxX.value))
+                }
+                Mode.Dismiss -> scope.launch {
+                    dragY.snapTo((dragY.value + dy).coerceAtLeast(0f))
+                }
+                else -> {
+                    // Away from the anchored corner grows it: rightwards on the left-hand side,
+                    // leftwards on the right-hand one, and upwards either way.
+                    val away = if (onRight.value) -dx else dx
+                    resizeGrowth += (away - dy) / 2f
+                    val target = (resizeBaseWidth + resizeGrowth).coerceIn(minWidthPx, maxWidthPx)
+                    if (resizeBaseWidth > 0f) {
+                        sizeScale.value = resizeBaseScale * target / resizeBaseWidth
+                    }
+                }
+            }
+        }
+    }
+}
