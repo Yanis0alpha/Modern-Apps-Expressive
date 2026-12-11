@@ -92,6 +92,10 @@ fun VideoPage(
     val downloadedVideo by downloadedFlow.collectAsState(initial = null)
     val videoState by ypvm.videoState.collectAsState()
 
+    // The full screen has a controller of its own, so the corner can stop holding one.
+    LaunchedEffect(Unit) {
+        PlaybackHandoff.releaseCorner()
+    }
     LaunchedEffect(videoID) {
         val downloaded = downloadedFlow.first()
         ypvm.loadVideo(videoID, downloaded)

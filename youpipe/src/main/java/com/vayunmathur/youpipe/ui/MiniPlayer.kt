@@ -31,6 +31,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
+import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
 
 /** How big the small player is: a 16:9 window, small enough to sit in the corner unasked. */
@@ -58,6 +59,11 @@ fun MiniPlayer(
     backStack: NavBackStack<Route>,
     modifier: Modifier = Modifier,
 ) {
+    // Only while the corner is wanted: from the fold until a video screen is opened again.
+    // Holding it for the life of the process would mean a second controller attached to the
+    // session through every full-screen video, which is not something the corner needs.
+    if (!PlaybackHandoff.cornerWanted.value) return
+
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
 

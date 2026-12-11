@@ -1,5 +1,7 @@
 package com.vayunmathur.youpipe.platform
 
+import androidx.compose.runtime.mutableStateOf
+
 /**
  * The hand-over between the video screen and the small player on the home screen.
  *
@@ -15,6 +17,26 @@ package com.vayunmathur.youpipe.platform
 object PlaybackHandoff {
 
     private var handedOff = false
+
+    /**
+     * Whether the corner player should be holding a controller right now.
+     *
+     * True from the moment the video screen starts folding until a video screen is opened again.
+     * It is not "for the life of the process" on purpose: the corner is a second controller on
+     * the same session, and while a full-screen player is up there is no reason for a second one
+     * to be connected to it.
+     */
+    val cornerWanted = mutableStateOf(false)
+
+    /** The page is folding: hold the session so it is not left without a controller. */
+    fun wantCorner() {
+        cornerWanted.value = true
+    }
+
+    /** A video screen is opening: it has its own controller, the corner can let go. */
+    fun releaseCorner() {
+        cornerWanted.value = false
+    }
 
     /** The video screen is leaving on purpose, keeping the sound going. */
     fun handOff() {

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import kotlinx.coroutines.launch
 
 /**
@@ -47,6 +48,9 @@ internal fun MinimizableVideoPage(
     }
     LaunchedEffect(minimizing) {
         if (!minimizing) return@LaunchedEffect
+        // Before the page lets go of its own controller, the corner must already be holding one:
+        // a session with no controller at all is a session that finishes.
+        PlaybackHandoff.wantCorner()
         reveal.animateTo(0f)
         onMinimized()
     }
@@ -86,8 +90,15 @@ internal fun MinimizableVideoPage(
                 // small player will appear in, so the two read as the same object.
                 translationX = -(1f - progress) * size.width * 0.275f
                 translationY = (1f - progress) * size.height * 0.275f
-                shape = RoundedCornerShape(((1f - progress) * 24).dp)
-                clip = true
+                // Corners belong to the movement, not to the page at rest: once it is open the
+                // layer stops clipping, so the video surface inside it is composited the plain
+                // way rather than through a clipped layer.
+                if (progress < 1f) {
+                    shape = RoundedCornerShape(((1f - progress) * 24).dp)
+                    clip = true
+                } else {
+                    clip = false
+                }
             },
     ) {
         content(dragToMinimize)
