@@ -29,16 +29,11 @@ import com.vayunmathur.youpipe.platform.SearchUiState
 
 /**
  * The search sheet the home screen's button opens: a sheet rising from the bottom over nine
- * tenths of the screen, with the query field at its top and the results below it.
+ * tenths of the screen, holding the query field at its top and the results below it.
  *
- * The results are drawn as feed cards ([VideoFeedCard]), not as the overlay's rows: the sheet is
- * a place you scan videos, so a result reads exactly like a video in the home feed - capture,
- * then the panel with title, channel and stats. Channels keep [ChannelRow], which is already a
- * full-width row and has no capture to show.
- *
- * Stateless like [SearchScreen]: the query, the results and every tap are the caller's. Opening a
- * result closes the sheet first, so the video page is never revealed behind a sheet that is still
- * sliding away.
+ * This is the app's only search surface. The home screen used to carry an expandable search bar
+ * of its own as well, and while both existed the two fields fought for focus: typing in the
+ * sheet handed the keyboard back to the page mid-sentence.
  */
 @Composable
 fun SearchSheet(
@@ -48,48 +43,70 @@ fun SearchSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                // Nine tenths of the window, leaving the strip above showing the page the sheet
-                // came from.
-                .fillMaxHeight(0.9f)
-                .imePadding()
-                .padding(horizontal = Spacing.lg),
-        ) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = actions::setSearchQuery,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text(stringResource(UiR.string.search)) },
-                leadingIcon = { IconSearch() },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { actions.submitSearch() }),
-            )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                items(state.results, key = { item ->
-                    when (item) {
-                        is SearchResultRow.Video -> "v-${item.video.videoID}"
-                        is SearchResultRow.Channel -> "c-${item.channelID}"
-                    }
-                }) { item ->
-                    when (item) {
-                        is SearchResultRow.Video -> VideoFeedCard(
-                            row = item.video,
-                            openVideo = { videoID ->
-                                onDismiss()
-                                actions.openVideo(videoID)
-                            },
-                        )
+        SearchSheetContent(
+            state = state,
+            actions = actions,
+            onDismiss = onDismiss,
+            // Nine tenths of the window, leaving the strip above showing the page it came from.
+            modifier = Modifier.fillMaxHeight(0.9f),
+        )
+    }
+}
 
-                        is SearchResultRow.Channel -> ChannelRow(item) {
+/**
+ * The sheet's contents, split from the sheet so it can be composed on its own - a dialog-backed
+ * sheet is a second window, which is a poor thing to drive from a test.
+ *
+ * The results are drawn as feed cards ([VideoFeedCard]), not as rows: the sheet is a place you
+ * scan videos, so a result reads exactly like a video in the home feed - capture, then the panel
+ * with title, channel and stats. Channels keep [ChannelRow], which is already a full-width row
+ * and has no capture to show.
+ */
+@Composable
+internal fun SearchSheetContent(
+    state: SearchUiState,
+    actions: SearchActions,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .imePadding()
+            .padding(horizontal = Spacing.lg),
+    ) {
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = actions::setSearchQuery,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(UiR.string.search)) },
+            leadingIcon = { IconSearch() },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { actions.submitSearch() }),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            items(state.results, key = { item ->
+                when (item) {
+                    is SearchResultRow.Video -> "v-${item.video.videoID}"
+                    is SearchResultRow.Channel -> "c-${item.channelID}"
+                }
+            }) { item ->
+                when (item) {
+                    is SearchResultRow.Video -> VideoFeedCard(
+                        row = item.video,
+                        openVideo = { videoID ->
                             onDismiss()
-                            actions.openChannel(item.channelID)
-                        }
+                            actions.openVideo(videoID)
+                        },
+                    )
+
+                    is SearchResultRow.Channel -> ChannelRow(item) {
+                        onDismiss()
+                        actions.openChannel(item.channelID)
                     }
                 }
             }

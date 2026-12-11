@@ -2,10 +2,9 @@ package com.vayunmathur.youpipe.ui
 
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -22,14 +21,13 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.data.SubscriptionDatabase
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.platform.CastPlayback
-import com.vayunmathur.youpipe.domain.RankedVideo
-import com.vayunmathur.youpipe.domain.RecSource
 import com.vayunmathur.youpipe.platform.SearchActions
 import com.vayunmathur.youpipe.platform.SearchResultRow
 import com.vayunmathur.youpipe.platform.SearchUiState
 import com.vayunmathur.youpipe.platform.VideoRowState
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlin.test.AfterTest
+import kotlin.test.assertEquals
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -84,34 +82,28 @@ class PhonePlayerSearchDeepTest {
         rule.waitForIdle()
     }
 
-    @Test fun searchPage_seededRecommendations_renderAndOpen() {
+    @Test fun searchPage_rendersTheFeedAndOwnsNoSearchField() {
         rule.setContent { val bs = rememberNavBackStack<Route>(Route.Home); stack = bs; SearchPage(bs, vm) }
-        rule.waitUntil(15_000) { rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performClick()
         rule.waitForIdle()
+        // Search moved into the sheet. A field left on the page is what took focus back from it
+        // while the user was typing in the sheet.
+        assertEquals(0, rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
     }
 
-    @Test fun searchScreen_directState_resultsAndCallbacks() {
-        var query = ""; var opened = -1L; var channel = ""
+    @Test fun searchSheetContent_directState_resultsRender() {
         val row = VideoRowState(88, "Result Video", "", "Chan", "1K views", "chan")
         rule.setContent {
-            SearchScreen(
+            SearchSheetContent(
                 state = SearchUiState(
-                    query = "", suggestions = listOf("lofi", "jazz"),
-                    results = listOf(SearchResultRow.Video(row), SearchResultRow.Channel("UC9", "Result Channel", "", "1K subscribers")),
-                    recommendations = listOf(row.copy(videoID = 89, title = "Rec Video")), recommendationsLoading = false,
+                    results = listOf(
+                        SearchResultRow.Video(row),
+                        SearchResultRow.Channel("UC9", "Result Channel", "", "1K subscribers"),
+                    ),
                 ),
-                actions = object : SearchActions {
-                    override fun setSearchQuery(query: String) {}
-                    override fun submitSearch(): Boolean = false
-                    override fun openVideo(videoID: Long) { opened = videoID }
-                    override fun openChannel(channelID: String) { channel = channelID }
-                },
+                actions = SearchActions.Noop,
+                onDismiss = {},
             )
         }
-        // Results live in the expanded search sheet: expand via the search field first.
-        rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performClick()
-        rule.waitUntilExactlyOneExists(hasText("Result Video"), 10_000)
         rule.onNodeWithText("Result Video").assertExists()
         rule.onNodeWithText("Result Channel").assertExists()
     }

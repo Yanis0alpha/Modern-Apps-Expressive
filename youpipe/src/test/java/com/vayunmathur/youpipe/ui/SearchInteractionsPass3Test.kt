@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,42 +85,37 @@ class SearchInteractionsPass3Test {
         assertEquals(listOf("not:seeded chan"), actions.events)
     }
 
+    /**
+     * Search moved off the home screen: the results live in the sheet now, so that is where they
+     * are asserted. The content is driven directly - a dialog-backed sheet is a second window,
+     * which is a poor thing to drive from a test.
+     */
     @Test
-    fun expandingSearch_showsResultsAndChannelRowClickOpensChannel() {
+    fun searchSheetContent_showsResultsAndChannelClickOpensChannel() {
         val actions = RecordingActions()
         val state = SearchUiState(
             query = "seed",
-            suggestions = listOf("seeded chan"),
             results = listOf(
                 SearchResultRow.Video(row(9, "Result Video")),
                 SearchResultRow.Channel("UCseed", "Result Channel", "", "1.2K subscribers"),
             ),
-            recommendations = listOf(row(6, "Recommended One")),
         )
-        rule.setContent { SearchScreen(state, actions) }
-        rule.onNodeWithText("Recommended One").assertIsDisplayed()
-        // Tap the search bar to expand the overlay holding results/suggestions.
-        rule.onNode(hasSetTextAction()).performClick()
-        rule.waitUntilExactlyOneExists(hasText("Result Video"), timeoutMillis = 10_000)
+        rule.setContent { SearchSheetContent(state, actions, onDismiss = {}) }
+        rule.onNodeWithText("Result Video").assertIsDisplayed()
         rule.onNodeWithText("Result Channel").performClick()
         assertEquals(listOf("UCseed"), actions.openedChannels)
     }
 
     @Test
-    fun expandingSearch_suggestionClickSubmitsThatSuggestion() {
+    fun searchSheetContent_resultClickOpensThatVideo() {
         val actions = RecordingActions()
         val state = SearchUiState(
-            query = "se",
-            suggestions = listOf("seeded chan"),
-            recommendations = listOf(row(6, "Recommended One")),
+            query = "seed",
+            results = listOf(SearchResultRow.Video(row(9, "Result Video"))),
         )
-        rule.setContent { SearchScreen(state, actions) }
-        rule.onNode(hasSetTextAction()).performClick()
-        rule.waitUntilExactlyOneExists(hasText("seeded chan"), timeoutMillis = 10_000)
-        rule.onNodeWithText("seeded chan").performClick()
-        rule.waitForIdle()
-        assertTrue(actions.queries.contains("seeded chan"), actions.queries.toString())
-        assertEquals(1, actions.submits)
+        rule.setContent { SearchSheetContent(state, actions, onDismiss = {}) }
+        rule.onNodeWithText("Result Video").performClick()
+        assertEquals(listOf(9L), actions.openedVideos)
     }
 
     @Test
