@@ -48,8 +48,12 @@ composeBom = "2026.09.00"
 # Compose Preview Screenshot Testing (renders @Preview to PNG on the JVM, no device).
 composeScreenshot = "0.0.1-alpha16"
 activityCompose = "1.13.0"
-material3 = "1.5.0-beta01"
-material3AdaptiveNavigationSuite = "1.5.0-beta01"
+# Material 3 1.5.0 went stable on 2026-11-18; it declares Compose 1.12.0, which the
+# 2026.09.00 BOM above already supplies (1.12.1), so the bump needs no BOM or Kotlin move.
+# The whole androidx.compose.material3 group is atomically versioned: the adaptive
+# navigation suite rides the same 1.5.0 release.
+material3 = "1.5.0"
+material3AdaptiveNavigationSuite = "1.5.0"
 # No standalone foundation pin: foundation is BOM-managed (composeBom 2026.09.00 -> 1.12.1).
 # The previous 1.13.0-beta01 override skewed one train ahead of ui/runtime/animation
 # (all 1.12.1 in that BOM) with no consumer using a 1.13-only API (direct consumers:

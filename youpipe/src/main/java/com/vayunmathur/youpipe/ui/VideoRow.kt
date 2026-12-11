@@ -1,8 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,13 +32,9 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.R
-import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.VideoRowState
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.network.decodeHtml
 
 /**
@@ -177,9 +170,14 @@ fun VideoRow(
     }
 }
 
-/** The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge. */
+/**
+ * The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge.
+ *
+ * Shared with [VideoGridCard] so the phone grid and the list rows show the same capture,
+ * placeholder and resume bar rather than two drifting copies.
+ */
 @Composable
-private fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
+internal fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(12.dp))) {
         // Block behind the thumbnail: what the row shows while the image is still in
         // flight, and all a preview can show at all — Layoutlib has no network.
