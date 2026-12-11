@@ -178,16 +178,27 @@ internal val THUMBNAIL_CORNER = 12.dp
  * The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge.
  *
  * Shared with [VideoFeedCard] so the phone feed and the list rows show the same capture,
- * placeholder and resume bar rather than two drifting copies. [corner] is per call site
- * because the feed's cards are deliberately rounder than the list rows.
+ * placeholder and resume bar rather than two drifting copies. The two radii are per call site
+ * because a feed card rounds its top pair far more than its bottom pair, while the list rows
+ * keep one radius on all four corners.
  */
 @Composable
 internal fun VideoThumbnail(
     row: VideoRowState,
     modifier: Modifier = Modifier,
-    corner: Dp = THUMBNAIL_CORNER,
+    topCorner: Dp = THUMBNAIL_CORNER,
+    bottomCorner: Dp = topCorner,
 ) {
-    Box(modifier.clip(RoundedCornerShape(corner))) {
+    Box(
+        modifier.clip(
+            RoundedCornerShape(
+                topStart = topCorner,
+                topEnd = topCorner,
+                bottomEnd = bottomCorner,
+                bottomStart = bottomCorner,
+            )
+        )
+    ) {
         // Block behind the thumbnail: what the row shows while the image is still in
         // flight, and all a preview can show at all — Layoutlib has no network.
         Box(
@@ -205,7 +216,7 @@ internal fun VideoThumbnail(
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             )
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))) {
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = bottomCorner, bottomEnd = bottomCorner))) {
             if(row.percentWatched > 0f)
                 Surface(Modifier.weight(row.percentWatched).height(6.dp), color = Color.Red.copy(alpha = 0.6f)) {}
             if(row.percentWatched < 1f)
