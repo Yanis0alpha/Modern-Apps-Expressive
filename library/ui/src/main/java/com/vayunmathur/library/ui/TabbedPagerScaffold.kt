@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.vayunmathur.library.util.BottomNavBar
@@ -280,57 +281,52 @@ fun <T : NavKey> TabbedPagerScaffold(
             }
         }
     } else {
+        val floatingBar = bottomBarPresentation == BottomBarPresentation.Floating
         Scaffold(
             modifier = modifier,
             topBar = topBar,
             bottomBar = {
-                Column(Modifier.fillMaxWidth()) {
-                    leadingBottomBar()
-                    RouteBottomNavBar(
-                        tabs = tabs,
-                        current = current,
-                        onSelect = select,
-                        presentation = bottomBarPresentation,
-                    )
+                // A floating bar is drawn over the page instead of taking this slot: a slotted
+                // bar reserves a band of window that no page can scroll into, so a feed would
+                // stop dead above the pill rather than running behind it.
+                if (!floatingBar) {
+                    Column(Modifier.fillMaxWidth()) {
+                        leadingBottomBar()
+                        RouteBottomNavBar(
+                            tabs = tabs,
+                            current = current,
+                            onSelect = select,
+                            presentation = bottomBarPresentation,
+                        )
+                    }
                 }
             },
         ) { padding ->
             // Only the bottom inset is forwarded, as in the pager overload:
             // inner pages own their top bar and consume the top inset.
             val bottom = padding.calculateBottomPadding()
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = bottom)
-                    .consumeWindowInsets(PaddingValues(bottom = bottom)),
-            ) { content(current) }
-        }
-    }
-}
-
-/**
- * A lightweight, non-swiping tab row - the "product tabs" look (travel). For swipeable page
- * hosting use [TabbedPagerScaffold].
- *
- * A [ButtonGroup] rather than a row of chips: the choices are one control, so they should read
- * as one object. The group also owns its own overflow menu, which is why this no longer needs
- * to scroll horizontally - a label that does not fit becomes a menu entry instead of scrolling
- * off the edge where it is easy to miss.
- */
-@Composable
-fun ChipTabRow(
-    tabs: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ButtonGroup(modifier = modifier.padding(horizontal = Spacing.lg)) {
-        tabs.forEachIndexed { index, label ->
-            toggleableItem(
-                checked = selected == index,
-                label = label,
-                onCheckedChange = { onSelect(index) },
-            )
+            // Two layers: the page keeps the system inset (so nothing hides under the
+            // navigation bar), while the floating bar is positioned against the window and
+            // applies that same inset itself - nesting it inside the padded layer would inset
+            // the pill twice.
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottom)
+                        .consumeWindowInsets(PaddingValues(bottom = bottom)),
+                ) { content(current) }
+                if (floatingBar) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                        RouteBottomNavBar(
+                            tabs = tabs,
+                            current = current,
+                            onSelect = select,
+                            presentation = bottomBarPresentation,
+                        )
+                    }
+                }
+            }
         }
     }
 }

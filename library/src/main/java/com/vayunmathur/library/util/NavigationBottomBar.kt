@@ -1,23 +1,36 @@
 package com.vayunmathur.library.util
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** One bottom-bar destination: label, route key and icon. */
@@ -72,40 +85,6 @@ fun BottomNavBar(modifier: Modifier = Modifier, content: @Composable () -> Unit)
     )
 }
 
-/**
- * Space a [FloatingBottomNavBar] keeps from the screen edges, so it reads as a pill resting
- * over the content instead of a bar docked to the window.
- */
-val BottomNavBarFloatingMargin = 12.dp
-
-/** Shape of a [FloatingBottomNavBar]: a pill at any height, not a fixed corner radius. */
-private val FloatingBarShape = RoundedCornerShape(percent = 50)
-
-/**
- * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
- * from the window edges and lifted on a shadow instead of spanning the full width.
- *
- * The system insets move outward rather than inward here. A docked bar paints behind the
- * navigation bar and pads its own content for it; a floating one has to clear that inset
- * entirely, so the padding is applied outside the pill ([WindowInsets.navigationBars] united
- * with the keyboard) and the bar itself is told to apply none - otherwise the pill grows a
- * navigation-bar-tall band of empty colour underneath.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-            .padding(horizontal = BottomNavBarFloatingMargin, vertical = BottomNavBarFloatingMargin / 2)
-            .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
-            .clip(FloatingBarShape),
-    ) {
-        ShortNavigationBar(windowInsets = WindowInsets(0), content = content)
-    }
-}
-
 /** One entry in a [BottomNavBar]. Pass a null [label] for an icon-only item. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -148,6 +127,94 @@ fun <Route : NavKey> BottomNavBar(
                 icon = page.icon,
                 label = page.name,
             )
+        }
+    }
+}
+
+/**
+ * Space a [FloatingBottomNavBar] keeps from the screen edges, so it reads as a pill resting
+ * over the content instead of a bar docked to the window.
+ */
+val BottomNavBarFloatingMargin = 12.dp
+
+/** Shape of a [FloatingBottomNavBar] and of its selected item: a pill at any height. */
+private val FloatingBarShape = RoundedCornerShape(percent = 50)
+
+/**
+ * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
+ * from the window edges and lifted on a shadow instead of spanning the full width.
+ *
+ * Unlike the docked bar this one is meant to be drawn **over** the content rather than in a
+ * scaffold's bottom-bar slot: the slot reserves a band of window the pages cannot scroll into,
+ * which would stop a feed from running behind the bar.
+ *
+ * The system insets move outward here. A docked bar paints behind the navigation bar and pads
+ * its own content for it; a floating one has to clear that inset entirely, so the padding is
+ * applied outside the pill ([WindowInsets.navigationBars] united with the keyboard).
+ *
+ * Items are [FloatingBottomNavBarItem]s, laid out as a row: a selected item grows into a pill
+ * with its label **beside** its icon, not stacked under it.
+ */
+@Composable
+fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            .padding(horizontal = BottomNavBarFloatingMargin)
+            .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
+            .clip(FloatingBarShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(BottomNavBarHeight)
+                .padding(horizontal = 6.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+/**
+ * One entry in a [FloatingBottomNavBar].
+ *
+ * A selected item is a filled pill holding its icon and its [label] side by side; an unselected
+ * one is its bare icon. A null [label] therefore means "no text", which is what an unselected
+ * destination wants.
+ */
+@Composable
+fun FloatingBottomNavBarItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    label: String? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    CompositionLocalProvider(
+        LocalContentColor provides if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(FloatingBarShape)
+                .then(if (selected) Modifier.background(colors.secondaryContainer) else Modifier)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = if (selected) 16.dp else 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            icon()
+            if (label != null) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

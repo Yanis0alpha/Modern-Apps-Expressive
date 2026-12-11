@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
 import com.vayunmathur.library.util.FloatingBottomNavBar
+import com.vayunmathur.library.util.FloatingBottomNavBarItem
 import com.vayunmathur.library.util.NavKey
 
 /**
@@ -16,17 +17,15 @@ enum class BottomBarPresentation {
 
     /**
      * A [FloatingBottomNavBar]: a pill inset from the window edges and lifted above the system
-     * navigation inset, with **only the selected tab labelled**. The bar then spends its width
-     * on the destination you are actually on; the others stay icon-only and get their label
-     * back the moment they are selected.
+     * navigation inset, drawn **over** the page rather than in a bottom-bar slot, with **only
+     * the selected tab labelled** - and that label sits beside its icon, not under it.
      */
     Floating,
 }
 
 /**
- * The route-backed scaffold's bottom bar, built once so the two presentations cannot drift
- * apart: same items, same order, same selection semantics - only the container and the label
- * policy differ.
+ * The route-backed scaffold's bottom bar. Both presentations list the same tabs in the same
+ * order with the same selection semantics; only the container and the label policy differ.
  */
 @Composable
 internal fun <T : NavKey> RouteBottomNavBar(
@@ -37,35 +36,28 @@ internal fun <T : NavKey> RouteBottomNavBar(
 ) {
     when (presentation) {
         BottomBarPresentation.Docked -> BottomNavBar {
-            RouteBottomNavItems(tabs, current, onSelect, selectedLabelOnly = false)
+            tabs.forEach { tab ->
+                BottomNavBarItem(
+                    selected = tab.route == current,
+                    onClick = { onSelect(tab) },
+                    icon = tab.icon ?: {},
+                    label = tab.label,
+                )
+            }
         }
 
         BottomBarPresentation.Floating -> FloatingBottomNavBar {
-            RouteBottomNavItems(tabs, current, onSelect, selectedLabelOnly = true)
+            tabs.forEach { tab ->
+                val selected = tab.route == current
+                FloatingBottomNavBarItem(
+                    selected = selected,
+                    onClick = { onSelect(tab) },
+                    icon = tab.icon ?: {},
+                    // A null label is the bar's "icon-only": an unselected destination keeps its
+                    // icon, and only the selected one draws its name beside its icon.
+                    label = tab.label.takeIf { selected },
+                )
+            }
         }
-    }
-}
-
-/**
- * One [BottomNavBarItem] per tab. Emits no layout node of its own, so the items still sit
- * directly in the bar's row.
- */
-@Composable
-private fun <T : NavKey> RouteBottomNavItems(
-    tabs: List<RouteTab<T>>,
-    current: T,
-    onSelect: (RouteTab<T>) -> Unit,
-    selectedLabelOnly: Boolean,
-) {
-    tabs.forEach { tab ->
-        val selected = tab.route == current
-        BottomNavBarItem(
-            selected = selected,
-            onClick = { onSelect(tab) },
-            icon = tab.icon ?: {},
-            // Null is the bar's "icon-only": an unselected tab keeps its icon and drops its
-            // name, and the selected one is the only tab drawing a label.
-            label = tab.label.takeIf { !selectedLabelOnly || selected },
-        )
     }
 }

@@ -22,6 +22,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.SearchBarDefaults
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -176,7 +177,14 @@ fun SearchScreen(
                 // are legible while the feed layout is being judged; the card tones themselves
                 // stay the theme's dynamic ones.
                 modifier = Modifier.fillMaxSize().background(Color.Black).padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
+                // The trailing space lets the last card be scrolled clear of the floating bar
+                // the feed now runs underneath.
+                contentPadding = PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.sm,
+                    bottom = BottomNavBarHeight + Spacing.xxl,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
                 items(state.recommendations, key = { it.videoID }) { row ->
