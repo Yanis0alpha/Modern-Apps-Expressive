@@ -273,6 +273,20 @@ internal fun VideoPlayerMediaItemEffect(
     LaunchedEffect(controller, currentVideoStream, currentAudioStream, videoInfo.name, videoInfo.author, subtitles) {
         val player = controller ?: return@LaunchedEffect
 
+        // The session may already be playing exactly this: the corner holds the video while the
+        // user browses, and re-opening it must not restart it. Comparing the media item's uri as
+        // well as its id keeps a real change (a different quality, a downloaded stream) on the
+        // rebuilding path.
+        val playing = player.currentMediaItem
+        val alreadyLoaded = playing?.mediaId == videoInfo.videoID.toString() &&
+            playing.localConfiguration?.uri?.toString() == currentVideoStream.url &&
+            player.playbackState != Player.STATE_IDLE
+        if (alreadyLoaded) {
+            // The item is prepared and running, so the first-build resume point is spent.
+            startedState.value = true
+            return@LaunchedEffect
+        }
+
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(videoInfo.name)
             .setArtist(videoInfo.author)

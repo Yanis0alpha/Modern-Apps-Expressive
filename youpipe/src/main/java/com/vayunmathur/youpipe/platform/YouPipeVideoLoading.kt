@@ -88,6 +88,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
 
         videoStateMutable.update {
             it.copy(
+                videoID = videoID,
                 data = data,
                 videoStreams = streams.videoStreams,
                 audioStreams = streams.audioStreams,

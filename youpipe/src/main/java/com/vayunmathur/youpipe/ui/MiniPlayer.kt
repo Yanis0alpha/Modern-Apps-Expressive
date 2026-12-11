@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +35,14 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
+import kotlinx.coroutines.delay
+
+/**
+ * How long the video screen's exit takes. The corner waits exactly this long before it builds its
+ * surface, because until then the screen it replaced is still composed - and still holding the
+ * session's one video surface.
+ */
+private const val ExitTransitionMillis = 400L
 
 /** How big the small player is: a 16:9 window, small enough to sit in the corner unasked. */
 private val MiniPlayerWidth = 168.dp
@@ -114,6 +124,21 @@ fun MiniPlayer(
     if (item == null || videoOnScreen || videoID == null) return
     if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) return
 
+    // A screen leaving keeps its composition - and its video surface - alive for the length of
+    // its exit fade. A surface attached inside that window is the one the leaving screen clears
+    // when it finally goes, which leaves the corner on a still frame. So the corner builds its
+    // surface again once the exit is over: `key` throws the old one away and the player renders
+    // into the new one, exactly as a player does when a surface is connected to it late.
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(videoOnScreen) {
+        if (videoOnScreen) {
+            settled = false
+        } else {
+            delay(ExitTransitionMillis)
+            settled = true
+        }
+    }
+
     Box(
         modifier = modifier
             .size(width = MiniPlayerWidth, height = MiniPlayerHeight)
@@ -121,11 +146,13 @@ fun MiniPlayer(
             .background(Color.Black)
             .clickable { backStack.add(Route.VideoPage(videoID)) },
     ) {
-        PlayerSurface(
-            player = player,
-            modifier = Modifier.matchParentSize(),
-            surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
-        )
+        key(settled) {
+            PlayerSurface(
+                player = player,
+                modifier = Modifier.matchParentSize(),
+                surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+            )
+        }
         IconButton(
             onClick = { player.stop() },
             modifier = Modifier.align(Alignment.TopEnd).size(32.dp),

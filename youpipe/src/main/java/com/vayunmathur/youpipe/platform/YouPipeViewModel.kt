@@ -420,6 +420,8 @@ class YouPipeViewModel(
 
     /** Immutable value describing video state. */
     data class VideoState(
+        /** Which video this state belongs to; null while nothing is loaded. */
+        val videoID: Long? = null,
         val data: VideoData? = null,
         val videoStreams: List<VideoStream> = emptyList(),
         val audioStreams: List<AudioStream> = emptyList(),

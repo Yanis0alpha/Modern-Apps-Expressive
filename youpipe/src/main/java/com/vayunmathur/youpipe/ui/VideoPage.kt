@@ -97,6 +97,10 @@ fun VideoPage(
         PlaybackHandoff.releaseCorner()
     }
     LaunchedEffect(videoID) {
+        // Already extracted and still in memory - the corner was holding this very video. The
+        // extraction is the slow part of opening a video, so it is skipped rather than repeated;
+        // the player prepares nothing either, since the session is still on this item.
+        if (videoState.videoID == videoID && videoState.videoStreams.isNotEmpty()) return@LaunchedEffect
         val downloaded = downloadedFlow.first()
         ypvm.loadVideo(videoID, downloaded)
     }
