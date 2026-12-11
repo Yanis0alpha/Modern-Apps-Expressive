@@ -77,6 +77,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/ui/FeedGrid.kt
 - com/vayunmathur/youpipe/ui/VideoFeedCard.kt
 - com/vayunmathur/youpipe/ui/SearchPage.kt
+- com/vayunmathur/youpipe/ui/SearchSheet.kt
 - com/vayunmathur/youpipe/ui/ChannelPage.kt
 - com/vayunmathur/youpipe/ui/SubscriptionsPage.kt
 - com/vayunmathur/youpipe/ui/SubscriptionVideosPage.kt
