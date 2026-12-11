@@ -3,7 +3,6 @@ package com.vayunmathur.youpipe.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,13 +50,10 @@ class FeedGridPass3Test {
         val row = VideoRowState(77, "Grid Video", "", "Chan", "3 views", null, "chan")
         rule.setContent {
             DynamicTheme {
-                FeedVideoRow(row = row, openVideo = { opened = it }, buttonGroup = true)
+                FeedVideoRow(row = row, openVideo = { opened = it }, videoTile = true)
             }
         }
         rule.onNodeWithText("Grid Video").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Grid Video").performClick()
-        assertEquals(77L, opened)
-        opened = null
         rule.onNodeWithText("Grid Video").performClick()
         assertEquals(77L, opened)
     }
@@ -70,7 +66,7 @@ class FeedGridPass3Test {
         )
         rule.setContent {
             DynamicTheme {
-                FeedVideoRow(row = row, openVideo = {}, buttonGroup = true)
+                FeedVideoRow(row = row, openVideo = {}, videoTile = true)
             }
         }
         rule.onNodeWithText("Reason Video").assertIsDisplayed()

@@ -8,8 +8,8 @@ import com.vayunmathur.youpipe.platform.VideoRowState
 /**
  * One video in a feed, opening [openVideo].
  *
- * The home recommendation feed enables [buttonGroup] so the thumbnail and details form a
- * connected vertical pair of Material 3 buttons. Other lists keep the original row treatment.
+ * The home recommendation feed opts into a large-thumbnail Material card tile. Other lists keep
+ * the existing row treatment unless [videoTile] is enabled.
  */
 @Composable
 fun FeedVideoRow(
@@ -18,15 +18,15 @@ fun FeedVideoRow(
     modifier: Modifier = Modifier,
     titleSharedKey: Any? = null,
     overflowActions: List<Pair<String, () -> Unit>> = emptyList(),
-    buttonGroup: Boolean = false,
+    videoTile: Boolean = false,
 ) {
     VideoRow(
         row = row,
-        modifier = if (buttonGroup) modifier else modifier.invisibleClickable { openVideo(row.videoID) },
+        modifier = if (videoTile) modifier else modifier.invisibleClickable { openVideo(row.videoID) },
         overflowActions = overflowActions,
         titleSharedKey = titleSharedKey,
         vertical = true,
-        buttonGroup = buttonGroup,
+        videoTile = videoTile,
         onVideoClick = { openVideo(row.videoID) },
     )
 }

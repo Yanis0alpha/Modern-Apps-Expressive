@@ -73,11 +73,11 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/ui/VideoDetailScreen.kt
 - com/vayunmathur/youpipe/ui/VideoFormatting.kt
 - com/vayunmathur/youpipe/ui/VideoSections.kt
-- com/vayunmathur/youpipe/ui/VideoRow.kt — shared row plus the connected M3 button-group presentation
+- com/vayunmathur/youpipe/ui/VideoRow.kt — shared row plus large-thumbnail recommendation card tiles
 - com/vayunmathur/youpipe/ui/FeedVideoRow.kt — recommendation-feed video binder
 - com/vayunmathur/youpipe/ui/FeedGrid.kt
 - com/vayunmathur/youpipe/ui/SearchPage.kt
-- com/vayunmathur/youpipe/ui/SearchScreen.kt — home recommendations and five-shape M3 backdrop
+- com/vayunmathur/youpipe/ui/SearchScreen.kt — home recommendation tiles and six-shape M3 Expressive backdrop
 - com/vayunmathur/youpipe/ui/ChannelPage.kt
 - com/vayunmathur/youpipe/ui/SubscriptionsPage.kt
 - com/vayunmathur/youpipe/ui/SubscriptionVideosPage.kt

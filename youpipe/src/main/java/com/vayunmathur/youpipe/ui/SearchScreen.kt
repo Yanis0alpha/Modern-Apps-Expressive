@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -34,10 +33,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
+import com.vayunmathur.library.ui.MaterialShapes
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SearchBarDefaults
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.toShape
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.SearchActions
@@ -169,7 +171,7 @@ fun SearchScreen(
                         row = row,
                         openVideo = actions::openVideo,
                         titleSharedKey = "youpipe-video-title-${row.videoID}",
-                        buttonGroup = true,
+                        videoTile = true,
                         overflowActions = recommendationOverflowActions(row, actions),
                     )
                 }
@@ -179,7 +181,7 @@ fun SearchScreen(
                         FeedVideoRow(
                             row = row,
                             openVideo = actions::openVideo,
-                            buttonGroup = true,
+                            videoTile = true,
                             // Only the feed is keyed, not the search overlay above it: both are composed
                             // at once, and a video in each would give one key two origins.
                             titleSharedKey = "youpipe-video-title-${row.videoID}",
@@ -212,38 +214,41 @@ private data class FeedBackdropShape(
     val colorIndex: Int,
 )
 
-/** Five stable, softly tinted Material 3 shapes behind the recommendation feed. */
+/** Six stable, visible Material 3 Expressive shapes behind the recommendation feed. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeedBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.background(MaterialTheme.colorScheme.background)) {
         val shapes = remember {
             val random = Random(0x4D335F)
-            List(5) {
+            List(6) {
                 FeedBackdropShape(
                     x = random.nextFloat(),
                     y = random.nextFloat(),
-                    size = (56 + random.nextInt(88)).dp,
-                    rotation = random.nextInt(-28, 29).toFloat(),
-                    shapeIndex = random.nextInt(5),
-                    colorIndex = random.nextInt(5),
+                    size = (128 + random.nextInt(112)).dp,
+                    rotation = random.nextInt(-36, 37).toFloat(),
+                    shapeIndex = random.nextInt(6),
+                    colorIndex = random.nextInt(6),
                 )
             }
         }
         val shapeTokens: List<Shape> = listOf(
-            CircleShape,
-            MaterialTheme.shapes.medium,
-            MaterialTheme.shapes.large,
-            MaterialTheme.shapes.extraLarge,
-            MaterialTheme.shapes.largeIncreased,
+            MaterialShapes.Arch.toShape(),
+            MaterialShapes.Cookie12Sided.toShape(),
+            MaterialShapes.Pill.toShape(),
+            MaterialShapes.ClamShell.toShape(),
+            MaterialShapes.Clover4Leaf.toShape(),
+            MaterialShapes.SoftBurst.toShape(),
         )
         val colorTokens = listOf(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.tertiary,
             MaterialTheme.colorScheme.errorContainer,
         )
 
@@ -255,7 +260,7 @@ private fun FeedBackdrop(
                     .size(shape.size)
                     .rotate(shape.rotation)
                     .clip(shapeTokens[shape.shapeIndex])
-                    .background(colorTokens[shape.colorIndex].copy(alpha = 0.17f)),
+                    .background(colorTokens[shape.colorIndex].copy(alpha = 0.38f)),
             )
         }
         content()

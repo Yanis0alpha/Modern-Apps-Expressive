@@ -20,13 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconButton
@@ -102,12 +104,11 @@ fun videoRowState(
  * One video row: thumbnail with a resume bar on the left, title and stats on the right.
  *
  * Stateless — every value it draws is already a string, which is what lets the store listing
- * previews render it. Standard rows receive their click target through [modifier]; grouped mode
- * uses [onVideoClick] so the two segments retain independent button semantics.
+ * previews render it. Standard rows receive their click target through [modifier]; the home feed's
+ * [videoTile] mode renders a large thumbnail with its title and metadata in a clickable card below.
  *
  * Set [vertical] on expanded widths to stack the text under the thumbnail for grid cells
- * instead of beside it (see [FeedVideoRow]). Set [buttonGroup] for the home feed's connected,
- * two-part video control; both the thumbnail and its details open the same video.
+ * instead of beside it (see [FeedVideoRow]).
  */
 @Composable
 fun VideoRow(
@@ -124,9 +125,9 @@ fun VideoRow(
      */
     titleSharedKey: Any? = null,
     vertical: Boolean = false,
-    /** Render as a connected vertical group; requires [onVideoClick]. */
-    buttonGroup: Boolean = false,
-    /** Shared click action for both segments in [buttonGroup] mode. */
+    /** Render as a large-thumbnail card tile; requires [onVideoClick]. */
+    videoTile: Boolean = false,
+    /** Click action for [videoTile] mode. */
     onVideoClick: (() -> Unit)? = null,
 ) {
     val effectiveTrailing: (@Composable () -> Unit)? = when {
@@ -136,11 +137,11 @@ fun VideoRow(
         else -> trailingContent
     }
 
-    if (buttonGroup) {
-        VideoButtonGroup(
+    if (videoTile) {
+        VideoCardTile(
             row = row,
             modifier = modifier,
-            onVideoClick = requireNotNull(onVideoClick) { "onVideoClick is required for buttonGroup" },
+            onVideoClick = requireNotNull(onVideoClick) { "onVideoClick is required for videoTile" },
             trailingContent = effectiveTrailing,
             titleSharedKey = titleSharedKey,
         )
@@ -195,61 +196,48 @@ fun VideoRow(
     }
 }
 
-/** A vertical pair of connected Material surfaces, each acting as a video-open button. */
+/** A large-thumbnail video tile with its title and metadata grouped into one Material card. */
 @Composable
-private fun VideoButtonGroup(
+private fun VideoCardTile(
     row: VideoRowState,
     modifier: Modifier,
     onVideoClick: () -> Unit,
     trailingContent: @Composable (() -> Unit)?,
     titleSharedKey: Any?,
 ) {
-    val groupShape = MaterialTheme.shapes.largeIncreased
-    val thumbnailShape = verticalShape(index = 0, count = 2)
-    val detailsShape = verticalShape(index = 1, count = 2)
-
-    Column(
-        modifier = modifier.fillMaxWidth().padding(8.dp).clip(groupShape),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+    Card(
+        onClick = onVideoClick,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        shape = MaterialTheme.shapes.largeIncreased,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
-        Surface(
-            onClick = onVideoClick,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = row.title },
-            shape = thumbnailShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            VideoThumbnail(row, Modifier.fillMaxWidth(), shape = thumbnailShape)
-        }
-        Box(
-            Modifier.fillMaxWidth().height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        )
-        Surface(
-            onClick = onVideoClick,
+        VideoThumbnail(
+            row = row,
             modifier = Modifier.fillMaxWidth(),
-            shape = detailsShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = 1.dp,
+            shape = verticalShape(index = 0, count = 2),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        row.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
-                    )
-                    VideoSupportingText(row)
-                }
-                trailingContent?.let { it() }
+                Text(
+                    row.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
+                )
+                VideoSupportingText(row)
             }
+            trailingContent?.let { it() }
         }
     }
 }
@@ -276,7 +264,8 @@ private fun VideoThumbnail(
                     .memoryCacheKey("video-thumb-${row.videoID}-${if (row.deArrowThumbnail) "da" else "yt"}")
                     .build(),
                 contentDescription = null,
-                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                contentScale = ContentScale.Crop,
             )
         }
         Row(
