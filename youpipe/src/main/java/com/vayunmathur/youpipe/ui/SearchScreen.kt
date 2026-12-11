@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
 import com.vayunmathur.library.ui.EmptyState
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBar
@@ -170,18 +167,15 @@ fun SearchScreen(
                 )
             }
         } else {
-            // Phone home: a centred two-column grid, YouTube-style. Each cell draws its capture,
-            // its title/stats tile and the channel's own tile as separate flat pieces
-            // ([VideoGridCard]); expanded widths keep the adaptive FeedGrid above.
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+            // Phone home: one video per row, full width, each one a card of two attached
+            // segments ([VideoFeedCard]); expanded widths keep the adaptive FeedGrid above.
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
-                gridItems(state.recommendations, key = { it.videoID }) { row ->
-                    VideoGridCard(
+                items(state.recommendations, key = { it.videoID }) { row ->
+                    VideoFeedCard(
                         row = row,
                         openVideo = actions::openVideo,
                         // Only the feed is keyed, not the search overlay above it: both are composed
