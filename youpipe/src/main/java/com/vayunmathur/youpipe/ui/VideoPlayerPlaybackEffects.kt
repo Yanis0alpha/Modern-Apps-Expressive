@@ -316,7 +316,6 @@ internal fun VideoPlayerMediaItemEffect(
         // keeps the current position on reloads for exactly this reason.
         val startAt = mediaItemStartPositionMs(startedState.value, timeWatched, player.currentPosition)
         startedState.value = true
-        PlaybackHandoff.markPlaying()
         player.setMediaItem(mediaItem, startAt)
         player.prepare()
         CastPlayback.update { it.copy(positionMs = startAt) }

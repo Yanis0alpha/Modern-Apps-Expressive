@@ -46,6 +46,11 @@ private val MiniPlayerHeight = 94.dp
  * video screen is not.
  *
  * Tapping it re-opens the video; the cross beside it stops playback and takes it away.
+ *
+ * It holds its controller from the moment the app starts, not from the moment it is needed. That
+ * is deliberate: the video screen's controller is released as the page folds away, and the
+ * session must never be left with no controller at all - that is when a media session decides it
+ * is finished and lets the player go, which is exactly the frame the corner was meant to fill.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -75,7 +80,7 @@ fun MiniPlayer(
 
     val player = controller ?: return
     var item by remember { mutableStateOf<MediaItem?>(null) }
-    var idle by remember { mutableStateOf(true) }
+    var playbackState by remember { mutableStateOf(Player.STATE_IDLE) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -83,19 +88,25 @@ fun MiniPlayer(
                 item = mediaItem
             }
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                idle = playbackState == Player.STATE_IDLE
+            override fun onPlaybackStateChanged(state: Int) {
+                playbackState = state
             }
         }
         player.addListener(listener)
         item = player.currentMediaItem
-        idle = player.playbackState == Player.STATE_IDLE
+        playbackState = player.playbackState
         onDispose { player.removeListener(listener) }
     }
 
+    // Nothing loaded, the full screen already showing it, or nothing left to show: stopped and
+    // finished both mean the corner would be a frozen frame. Idle is only the "stopped" case
+    // here because the controller has been attached since launch - it is not a state the corner
+    // sees while a video is being handed over to it.
+    val videoOnScreen = backStack.backStack.any { it is Route.VideoPage }
     // The video's id rides on the media item, so tapping the corner can push the screen back on.
     val videoID = item?.mediaId?.toLongOrNull()
-    if (item == null || idle || videoID == null) return
+    if (item == null || videoOnScreen || videoID == null) return
+    if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) return
 
     Box(
         modifier = modifier

@@ -13,7 +13,6 @@ import com.vayunmathur.library.util.BottomNavBarFloatingMargin
 import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
-import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.MiniPlayer
 import com.vayunmathur.youpipe.ui.detailEntries
@@ -46,19 +45,17 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
                 dialogEntries(backStack, ypvm)
             }
         }
-        // The video in the corner: over every tab, under nothing. It only appears once this
-        // process has played something, so an app that has never opened a video never binds the
-        // session just to discover there is nothing in it.
-        if (PlaybackHandoff.hasPlayed && backStack.backStack.none { it is Route.VideoPage }) {
-            MiniPlayer(
-                backStack = backStack,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(
-                        start = Spacing.lg,
-                        bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg,
-                    ),
-            )
-        }
+        // The video in the corner: over every tab, under nothing, and always composed so its
+        // controller is already attached when the full screen folds away. It draws nothing until
+        // there is a video to draw.
+        MiniPlayer(
+            backStack = backStack,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(
+                    start = Spacing.lg,
+                    bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg,
+                ),
+        )
     }
 }

@@ -16,15 +16,6 @@ object PlaybackHandoff {
 
     private var handedOff = false
 
-    /** True once this process has played something, so the small player only binds after that. */
-    var hasPlayed: Boolean = false
-        private set
-
-    /** Called when a video is handed to the player: there is now something the corner can show. */
-    fun markPlaying() {
-        hasPlayed = true
-    }
-
     /** The video screen is leaving on purpose, keeping the sound going. */
     fun handOff() {
         handedOff = true
