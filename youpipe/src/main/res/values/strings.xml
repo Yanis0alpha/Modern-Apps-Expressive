@@ -7,6 +7,8 @@
     <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> subscribers</string>
     <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed -->
     <string name="empty_recommendations">Watch some videos to get personalized recommendations</string>
+    <!-- Search sheet, before the first query: prompts a first search. Imperative phrase -->
+    <string name="search_empty_title">Make your first search</string>
     <!-- Video item details: channel | views | time. %1$s = channel name, %2$s = view count e.g. 1.2M views, %3$s = time ago e.g. 2 days ago. Keep pipe separators -->
     <string name="video_info_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | <xliff:g id="views" example="1.2M">%2$s</xliff:g> views | <xliff:g id="time" example="2 days ago">%3$s</xliff:g></string>
     <!-- Recommendation explanation line: why this video suggested. %1$s = reason e.g. watched similar -->

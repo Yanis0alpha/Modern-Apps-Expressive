@@ -53,9 +53,9 @@ internal fun <T : NavKey> RouteBottomNavBar(
                     selected = selected,
                     onClick = { onSelect(tab) },
                     icon = tab.icon ?: {},
-                    // A null label is the bar's "icon-only": an unselected destination keeps its
-                    // icon, and only the selected one draws its name beside its icon.
-                    label = tab.label.takeIf { selected },
+                    // Every tab carries its name; the item itself decides to show it, so the name
+                    // has to be there to open out of the icon when the tab is selected.
+                    label = tab.label,
                 )
             }
         }

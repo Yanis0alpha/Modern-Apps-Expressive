@@ -95,6 +95,8 @@ class PhonePlayerSearchDeepTest {
         rule.setContent {
             SearchSheetContent(
                 state = SearchUiState(
+                    // A query, or the sheet shows its "first search" mark instead of the list.
+                    query = "seed",
                     results = listOf(
                         SearchResultRow.Video(row),
                         SearchResultRow.Channel("UC9", "Result Channel", "", "1K subscribers"),

@@ -1,5 +1,11 @@
 package com.vayunmathur.library.util
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +31,12 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,8 +191,12 @@ fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable Row
  * One entry in a [FloatingBottomNavBar].
  *
  * A selected item is a filled pill holding its icon and its [label] side by side; an unselected
- * one is its bare icon. A null [label] therefore means "no text", which is what an unselected
- * destination wants.
+ * one is its bare icon, with the label folded away. A null [label] means "no text" for good.
+ *
+ * Selecting one moves two things, both on the motion scheme: the tint fills in, and the label
+ * opens out sideways from behind the icon. Only this item changes size - the bar's own height
+ * is fixed by [FloatingBottomNavBar] and the label grows along the row, never down it, so no
+ * amount of clicking can make the pill taller than the bar.
  */
 @Composable
 fun FloatingBottomNavBarItem(
@@ -194,22 +206,35 @@ fun FloatingBottomNavBarItem(
     label: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    CompositionLocalProvider(
-        LocalContentColor provides if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-    ) {
+    val scheme = MaterialTheme.motionScheme
+    val container by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
+        animationSpec = scheme.defaultEffectsSpec(),
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+        animationSpec = scheme.defaultEffectsSpec(),
+    )
+    CompositionLocalProvider(LocalContentColor provides content) {
         Row(
             modifier = Modifier
                 .clip(FloatingBarShape)
-                .then(if (selected) Modifier.background(colors.secondaryContainer) else Modifier)
+                .background(container)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = if (selected) 16.dp else 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             icon()
-            if (label != null) {
+            // Clipped by the transition itself, so the label never spills out of the pill while
+            // it is opening, and the gap in front of it opens with it.
+            AnimatedVisibility(
+                visible = selected && label != null,
+                enter = expandHorizontally(scheme.defaultSpatialSpec()) + fadeIn(scheme.defaultEffectsSpec()),
+                exit = shrinkHorizontally(scheme.defaultSpatialSpec()) + fadeOut(scheme.defaultEffectsSpec()),
+            ) {
                 Text(
-                    text = label,
+                    text = label.orEmpty(),
+                    modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

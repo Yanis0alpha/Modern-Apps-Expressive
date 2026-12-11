@@ -107,6 +107,14 @@ class SearchInteractionsPass3Test {
     }
 
     @Test
+    fun searchSheetContent_blankQuery_showsTheFirstSearchMark() {
+        // Opening the sheet is the one moment it has nothing to list; it shows its mark and the
+        // invitation instead of an empty pane.
+        rule.setContent { SearchSheetContent(SearchUiState(), SearchActions.Noop, onDismiss = {}) }
+        rule.onNodeWithText("Make your first search").assertIsDisplayed()
+    }
+
+    @Test
     fun searchSheetContent_resultClickOpensThatVideo() {
         val actions = RecordingActions()
         val state = SearchUiState(
