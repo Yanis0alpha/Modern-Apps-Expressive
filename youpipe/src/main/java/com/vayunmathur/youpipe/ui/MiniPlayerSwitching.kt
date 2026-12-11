@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.loadVideo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
