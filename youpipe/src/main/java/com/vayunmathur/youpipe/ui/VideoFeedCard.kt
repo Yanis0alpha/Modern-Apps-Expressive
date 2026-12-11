@@ -34,10 +34,10 @@ import com.vayunmathur.youpipe.platform.VideoRowState
  * One video in the phone home feed: a full-width card built out of two pieces of one group.
  *
  * The shape is an expressive button group of the **standard** kind, scaled up to a feed: the
- * 16:9 capture and the title/channel/stats panel are each fully rounded at [THUMBNAIL_CORNER]
- * and kept [GROUP_GAP] apart, so they are separated without being detached. No divider is
- * drawn - the gap is the separation, and the shared width, radius and alignment are what keep
- * the pair reading as one group rather than as two unrelated cards.
+ * 16:9 capture and the title/channel/stats panel are each fully rounded at [CARD_CORNER] and
+ * kept [GROUP_GAP] apart, so they are separated without being detached. No divider is drawn -
+ * the gap is the separation, and the shared width, radius and alignment are what keep the pair
+ * reading as one group rather than as two unrelated cards.
  *
  * The capture is drawn through [VideoThumbnail], the same block [VideoRow] uses, so the
  * placeholder and the resume bar behave identically in both layouts.
@@ -63,12 +63,12 @@ fun VideoFeedCard(
         verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
     ) {
         // First piece: the capture, rounded on all four corners like every segment of a group.
-        VideoThumbnail(row = row, modifier = Modifier.fillMaxWidth())
+        VideoThumbnail(row = row, modifier = Modifier.fillMaxWidth(), corner = CARD_CORNER)
 
         // Second piece: the info panel, same radius and same width, one small gap below the
         // capture, and its own padding so the title never sits on the piece's edge.
         Surface(
-            shape = RoundedCornerShape(THUMBNAIL_CORNER),
+            shape = RoundedCornerShape(CARD_CORNER),
             // The brightest neutral container: a Material You tone that still reads as a card
             // against a black feed background, where surfaceContainerLow disappears into it.
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -125,6 +125,13 @@ fun VideoFeedCard(
         }
     }
 }
+
+/**
+ * Corner radius of both pieces of a feed card. Rounder than the list rows' [THUMBNAIL_CORNER]
+ * because a full-width card has the room for it, and because the two pieces must share it: the
+ * shared radius is what keeps them reading as one group across their gap.
+ */
+private val CARD_CORNER = 24.dp
 
 /**
  * The gap between two pieces of the same group.

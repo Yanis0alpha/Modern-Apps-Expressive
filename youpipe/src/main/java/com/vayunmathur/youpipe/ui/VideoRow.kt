@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -170,21 +171,23 @@ fun VideoRow(
     }
 }
 
-/**
- * Corner radius of a video capture. Shared with [VideoFeedCard] so the two pieces of a card
- * carry the same radius, which is what keeps them reading as one group despite their gap.
- */
+/** Corner radius of a video capture in the list rows, where the capture sits beside its text. */
 internal val THUMBNAIL_CORNER = 12.dp
 
 /**
  * The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge.
  *
  * Shared with [VideoFeedCard] so the phone feed and the list rows show the same capture,
- * placeholder and resume bar rather than two drifting copies.
+ * placeholder and resume bar rather than two drifting copies. [corner] is per call site
+ * because the feed's cards are deliberately rounder than the list rows.
  */
 @Composable
-internal fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(THUMBNAIL_CORNER))) {
+internal fun VideoThumbnail(
+    row: VideoRowState,
+    modifier: Modifier = Modifier,
+    corner: Dp = THUMBNAIL_CORNER,
+) {
+    Box(modifier.clip(RoundedCornerShape(corner))) {
         // Block behind the thumbnail: what the row shows while the image is still in
         // flight, and all a preview can show at all — Layoutlib has no network.
         Box(
@@ -202,7 +205,7 @@ internal fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             )
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = THUMBNAIL_CORNER, bottomEnd = THUMBNAIL_CORNER))) {
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))) {
             if(row.percentWatched > 0f)
                 Surface(Modifier.weight(row.percentWatched).height(6.dp), color = Color.Red.copy(alpha = 0.6f)) {}
             if(row.percentWatched < 1f)
