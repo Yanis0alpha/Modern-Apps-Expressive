@@ -64,7 +64,9 @@ fun VideoFeedCard(
     Column(
         modifier
             .clip(RoundedCornerShape(THUMBNAIL_CORNER))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            // The brightest neutral container: a Material You tone that still reads as a card
+            // against a black feed background, where surfaceContainerLow disappears into it.
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .invisibleClickable { openVideo(row.videoID) },
     ) {
         // First segment: the capture. The group's own clip rounds its top; its bottom is flat

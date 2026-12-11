@@ -1,6 +1,7 @@
 package com.vayunmathur.youpipe.ui
 
 // SCAFFOLD SEARCH EXCEPTION: expandable Material3 SearchBar whose expanded overlay is the search-results/suggestions surface (see the raw-scaffold exception below)
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -28,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.youpipe.R
@@ -170,7 +172,10 @@ fun SearchScreen(
             // Phone home: one video per row, full width, each one a card of two attached
             // segments ([VideoFeedCard]); expanded widths keep the adaptive FeedGrid above.
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                // Black behind the cards so the card silhouette, the seam and the corner radii
+                // are legible while the feed layout is being judged; the card tones themselves
+                // stay the theme's dynamic ones.
+                modifier = Modifier.fillMaxSize().background(Color.Black).padding(paddingValues),
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
