@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.FloatingActionButton
+import com.vayunmathur.library.ui.IconRepeat
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
@@ -28,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -42,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.ui.invisibleClickable
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.library.ui.R as UiR
@@ -103,57 +109,79 @@ fun SearchPage(
         )
     }
 
-    SearchScreen(
-        state = SearchUiState(
-            query = searchQuery,
-            suggestions = suggestions,
-            results = searchResults.mapNotNull { item ->
-                when (item) {
-                    is VideoInfo -> SearchResultRow.Video(rowFor(item))
-                    is ChannelInfo -> SearchResultRow.Channel(
-                        channelID = item.channelID,
-                        name = item.name,
-                        avatarURL = item.avatar,
-                        subscribers = resources.getString(
-                            R.string.subscribers_count,
-                            countString(context, item.subscribers),
-                        ),
-                    )
-                    else -> null
-                }
-            },
-            recommendations = recommendations.map { rowFor(it.video, it.reason) },
-            recommendationsLoading = recommendationsLoading,
-        ),
-        actions = object : SearchActions {
-            override fun setSearchQuery(query: String) = youPipeViewModel.setSearchQuery(query)
-
-            override fun submitSearch(): Boolean {
-                val watchID = youPipeViewModel.resolveWatchUrl()
-                if (watchID == null) {
-                    youPipeViewModel.performSearch()
-                    return false
-                }
-                backStack.add(Route.VideoPage(watchID))
-                return true
+    val state = SearchUiState(
+        query = searchQuery,
+        suggestions = suggestions,
+        results = searchResults.mapNotNull { item ->
+            when (item) {
+                is VideoInfo -> SearchResultRow.Video(rowFor(item))
+                is ChannelInfo -> SearchResultRow.Channel(
+                    channelID = item.channelID,
+                    name = item.name,
+                    avatarURL = item.avatar,
+                    subscribers = resources.getString(
+                        R.string.subscribers_count,
+                        countString(context, item.subscribers),
+                    ),
+                )
+                else -> null
             }
-
-            override fun openVideo(videoID: Long) {
-                backStack.add(Route.VideoPage(videoID))
-            }
-
-            override fun openChannel(channelID: String) {
-                backStack.add(Route.ChannelPage(channelID))
-            }
-
-            override fun notInterested(channelKey: String) =
-                youPipeViewModel.removeInterest(channelKey = channelKey)
-
-            override fun moreLikeThis(channelKey: String) = youPipeViewModel.boostChannel(channelKey)
-
-            override fun pinChannel(channelKey: String) = youPipeViewModel.pinChannel(channelKey)
-
-            override fun blockChannel(channelKey: String) = youPipeViewModel.blockChannel(channelKey)
         },
+        recommendations = recommendations.map { rowFor(it.video, it.reason) },
+        recommendationsLoading = recommendationsLoading,
     )
+
+    val actions: SearchActions = object : SearchActions {
+        override fun setSearchQuery(query: String) = youPipeViewModel.setSearchQuery(query)
+
+        override fun submitSearch(): Boolean {
+            val watchID = youPipeViewModel.resolveWatchUrl()
+            if (watchID == null) {
+                youPipeViewModel.performSearch()
+                return false
+            }
+            backStack.add(Route.VideoPage(watchID))
+            return true
+        }
+
+        override fun openVideo(videoID: Long) {
+            backStack.add(Route.VideoPage(videoID))
+        }
+
+        override fun openChannel(channelID: String) {
+            backStack.add(Route.ChannelPage(channelID))
+        }
+
+        override fun notInterested(channelKey: String) =
+            youPipeViewModel.removeInterest(channelKey = channelKey)
+
+        override fun moreLikeThis(channelKey: String) = youPipeViewModel.boostChannel(channelKey)
+
+        override fun pinChannel(channelKey: String) = youPipeViewModel.pinChannel(channelKey)
+
+        override fun blockChannel(channelKey: String) = youPipeViewModel.blockChannel(channelKey)
+    }
+
+    // The search sheet's entry point. Drawn over the feed rather than in a scaffold slot, so
+    // the feed keeps scrolling behind both it and the navigation bar.
+    var searchSheetOpen by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        SearchScreen(state = state, actions = actions)
+        FloatingActionButton(
+            onClick = { searchSheetOpen = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                // Clear of the floating navigation bar, which the feed runs behind.
+                .padding(end = Spacing.lg, bottom = BottomNavBarHeight + Spacing.lg),
+        ) {
+            IconRepeat()
+        }
+        if (searchSheetOpen) {
+            SearchSheet(
+                state = state,
+                actions = actions,
+                onDismiss = { searchSheetOpen = false },
+            )
+        }
+    }
 }
