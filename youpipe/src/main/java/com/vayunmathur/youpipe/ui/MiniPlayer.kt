@@ -2,27 +2,34 @@ package com.vayunmathur.youpipe.ui
 
 import android.content.ComponentName
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -36,6 +43,7 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * How long the video screen's exit takes. The corner waits exactly this long before it builds its
@@ -44,9 +52,18 @@ import kotlinx.coroutines.delay
  */
 private const val ExitTransitionMillis = 400L
 
-/** How big the small player is: a 16:9 window, small enough to sit in the corner unasked. */
-private val MiniPlayerWidth = 168.dp
-private val MiniPlayerHeight = 94.dp
+/**
+ * The corner's long edge. The short one follows the video: a landscape video gets a wide, short
+ * window and a vertical one gets a tall, narrow one, so the picture is never letterboxed into a
+ * shape that has nothing to do with it.
+ */
+private val MiniPlayerMaxSide = 168.dp
+
+/** How far down the corner has to be dragged before letting go closes it. */
+private val MiniPlayerDismissDistance = 56.dp
+
+/** 16:9, until the player says otherwise. */
+private const val DefaultAspectRatio = 16f / 9f
 
 /**
  * The video, shrunk into the corner and still playing.
@@ -56,12 +73,13 @@ private val MiniPlayerHeight = 94.dp
  * this needs. That also means it survives a tab switch, a channel page, a search - anywhere the
  * video screen is not.
  *
- * Tapping it re-opens the video; the cross beside it stops playback and takes it away.
+ * Tapping it re-opens the video. Dragging it down and letting go past
+ * [MiniPlayerDismissDistance] closes it, and so does the cross in its corner.
  *
- * It holds its controller from the moment the app starts, not from the moment it is needed. That
- * is deliberate: the video screen's controller is released as the page folds away, and the
- * session must never be left with no controller at all - that is when a media session decides it
- * is finished and lets the player go, which is exactly the frame the corner was meant to fill.
+ * It holds its controller from the first frame of the fold until a video screen is opened again,
+ * and not for the life of the process: the session must never be left with no controller at all
+ * while it is being handed over - that is when it decides it is finished and lets the player go -
+ * but it does not need a second one while a full-screen video is playing.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -69,9 +87,6 @@ fun MiniPlayer(
     backStack: NavBackStack<Route>,
     modifier: Modifier = Modifier,
 ) {
-    // Only while the corner is wanted: from the fold until a video screen is opened again.
-    // Holding it for the life of the process would mean a second controller attached to the
-    // session through every full-screen video, which is not something the corner needs.
     if (!PlaybackHandoff.cornerWanted.value) return
 
     val context = LocalContext.current
@@ -97,6 +112,7 @@ fun MiniPlayer(
     val player = controller ?: return
     var item by remember { mutableStateOf<MediaItem?>(null) }
     var playbackState by remember { mutableStateOf(Player.STATE_IDLE) }
+    var aspectRatio by remember { mutableStateOf(DefaultAspectRatio) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -107,17 +123,28 @@ fun MiniPlayer(
             override fun onPlaybackStateChanged(state: Int) {
                 playbackState = state
             }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    aspectRatio = videoSize.width.toFloat() / videoSize.height *
+                        videoSize.pixelWidthHeightRatio
+                }
+            }
         }
         player.addListener(listener)
         item = player.currentMediaItem
         playbackState = player.playbackState
+        // The corner is usually built on a video that has already drawn a frame, so the listener
+        // above may never be told the size of it.
+        val size = player.videoSize
+        if (size.width > 0 && size.height > 0) {
+            aspectRatio = size.width.toFloat() / size.height * size.pixelWidthHeightRatio
+        }
         onDispose { player.removeListener(listener) }
     }
 
     // Nothing loaded, the full screen already showing it, or nothing left to show: stopped and
-    // finished both mean the corner would be a frozen frame. Idle is only the "stopped" case
-    // here because the controller has been attached since launch - it is not a state the corner
-    // sees while a video is being handed over to it.
+    // finished both mean the corner would be a frozen frame.
     val videoOnScreen = backStack.backStack.any { it is Route.VideoPage }
     // The video's id rides on the media item, so tapping the corner can push the screen back on.
     val videoID = item?.mediaId?.toLongOrNull()
@@ -139,12 +166,42 @@ fun MiniPlayer(
         }
     }
 
+    // Square to 2.4:1 either way: a vertical video gets a narrow, tall window rather than being
+    // squeezed into a wide one, and a very tall one cannot grow past the corner.
+    val aspect = aspectRatio.coerceIn(0.4f, 2.4f)
+    val width = if (aspect >= 1f) MiniPlayerMaxSide else MiniPlayerMaxSide * aspect
+    val height = if (aspect >= 1f) MiniPlayerMaxSide / aspect else MiniPlayerMaxSide
+
+    val drag = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val dismissAt = with(LocalDensity.current) { MiniPlayerDismissDistance.toPx() }
+
     Box(
         modifier = modifier
-            .size(width = MiniPlayerWidth, height = MiniPlayerHeight)
+            .size(width = width, height = height)
+            .graphicsLayer { translationY = drag.value }
             .clip(RoundedCornerShape(12.dp))
             .background(Color.Black)
-            .clickable { backStack.add(Route.VideoPage(videoID)) },
+            .pointerInput(videoID) {
+                detectTapGestures { backStack.add(Route.VideoPage(videoID)) }
+            }
+            .pointerInput(videoID) {
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        if (drag.value > dismissAt) {
+                            player.stop()
+                        } else {
+                            scope.launch { drag.animateTo(0f) }
+                        }
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        change.consume()
+                        scope.launch {
+                            drag.snapTo((drag.value + dragAmount).coerceAtLeast(0f))
+                        }
+                    },
+                )
+            },
     ) {
         key(settled) {
             PlayerSurface(
