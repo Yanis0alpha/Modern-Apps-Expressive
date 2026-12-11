@@ -1,7 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,8 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -35,14 +36,11 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.ui.verticalShape
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.R
-import com.vayunmathur.youpipe.Route
-import com.vayunmathur.youpipe.platform.VideoRowState
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.network.decodeHtml
+import com.vayunmathur.youpipe.platform.VideoRowState
 
 /**
  * Fraction watched for a resume bar, in `[0f, 1f]`.
@@ -104,11 +102,12 @@ fun videoRowState(
  * One video row: thumbnail with a resume bar on the left, title and stats on the right.
  *
  * Stateless — every value it draws is already a string, which is what lets the store listing
- * previews render it. The click target arrives through [modifier] so the caller keeps the
- * choice between a rippled and a rippleless tap.
+ * previews render it. Standard rows receive their click target through [modifier]; grouped mode
+ * uses [onVideoClick] so the two segments retain independent button semantics.
  *
  * Set [vertical] on expanded widths to stack the text under the thumbnail for grid cells
- * instead of beside it (see [FeedVideoRow]).
+ * instead of beside it (see [FeedVideoRow]). Set [buttonGroup] for the home feed's connected,
+ * two-part video control; both the thumbnail and its details open the same video.
  */
 @Composable
 fun VideoRow(
@@ -125,6 +124,10 @@ fun VideoRow(
      */
     titleSharedKey: Any? = null,
     vertical: Boolean = false,
+    /** Render as a connected vertical group; requires [onVideoClick]. */
+    buttonGroup: Boolean = false,
+    /** Shared click action for both segments in [buttonGroup] mode. */
+    onVideoClick: (() -> Unit)? = null,
 ) {
     val effectiveTrailing: (@Composable () -> Unit)? = when {
         overflowActions.isNotEmpty() -> {
@@ -133,17 +136,30 @@ fun VideoRow(
         else -> trailingContent
     }
 
+    if (buttonGroup) {
+        VideoButtonGroup(
+            row = row,
+            modifier = modifier,
+            onVideoClick = requireNotNull(onVideoClick) { "onVideoClick is required for buttonGroup" },
+            trailingContent = effectiveTrailing,
+            titleSharedKey = titleSharedKey,
+        )
+        return
+    }
+
     if (vertical) {
         Column(modifier) {
             VideoThumbnail(
                 row = row,
                 modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
             )
-            ListItem(modifier = Modifier, overlineContent = {
-
-            }, supportingContent = {
-                VideoSupportingText(row)
-            }, trailingContent = effectiveTrailing?.let { { it() } }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
+            ListItem(
+                modifier = Modifier,
+                overlineContent = {},
+                supportingContent = { VideoSupportingText(row) },
+                trailingContent = effectiveTrailing?.let { { it() } },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            ) {
                 Text(
                     row.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -162,11 +178,13 @@ fun VideoRow(
             )
         }
         Box(Modifier.weight(1.5f)) {
-            ListItem(modifier = Modifier, overlineContent = {
-
-            }, supportingContent = {
-                VideoSupportingText(row)
-            }, trailingContent = effectiveTrailing?.let { { it() } }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
+            ListItem(
+                modifier = Modifier,
+                overlineContent = {},
+                supportingContent = { VideoSupportingText(row) },
+                trailingContent = effectiveTrailing?.let { { it() } },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            ) {
                 Text(
                     row.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -177,10 +195,73 @@ fun VideoRow(
     }
 }
 
+/** A vertical pair of connected Material surfaces, each acting as a video-open button. */
+@Composable
+private fun VideoButtonGroup(
+    row: VideoRowState,
+    modifier: Modifier,
+    onVideoClick: () -> Unit,
+    trailingContent: @Composable (() -> Unit)?,
+    titleSharedKey: Any?,
+) {
+    val groupShape = MaterialTheme.shapes.largeIncreased
+    val thumbnailShape = verticalShape(index = 0, count = 2)
+    val detailsShape = verticalShape(index = 1, count = 2)
+
+    Column(
+        modifier = modifier.fillMaxWidth().padding(8.dp).clip(groupShape),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Surface(
+            onClick = onVideoClick,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = row.title },
+            shape = thumbnailShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            VideoThumbnail(row, Modifier.fillMaxWidth(), shape = thumbnailShape)
+        }
+        Box(
+            Modifier.fillMaxWidth().height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        )
+        Surface(
+            onClick = onVideoClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = detailsShape,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            tonalElevation = 1.dp,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        row.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
+                    )
+                    VideoSupportingText(row)
+                }
+                trailingContent?.let { it() }
+            }
+        }
+    }
+}
+
 /** The thumbnail block [VideoRow] draws, with the resume bar across its bottom edge. */
 @Composable
-private fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(12.dp))) {
+private fun VideoThumbnail(
+    row: VideoRowState,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(12.dp),
+) {
+    Box(modifier.clip(shape)) {
         // Block behind the thumbnail: what the row shows while the image is still in
         // flight, and all a preview can show at all — Layoutlib has no network.
         Box(
@@ -198,11 +279,24 @@ private fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             )
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))) {
-            if(row.percentWatched > 0f)
-                Surface(Modifier.weight(row.percentWatched).height(6.dp), color = Color.Red.copy(alpha = 0.6f)) {}
-            if(row.percentWatched < 1f)
-                Surface(Modifier.weight(1f - row.percentWatched).height(6.dp), color = Color.Black.copy(alpha = 0.8f)) {}
+        Row(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)),
+        ) {
+            if (row.percentWatched > 0f) {
+                Surface(
+                    Modifier.weight(row.percentWatched).height(6.dp),
+                    color = Color.Red.copy(alpha = 0.6f),
+                ) {}
+            }
+            if (row.percentWatched < 1f) {
+                Surface(
+                    Modifier.weight(1f - row.percentWatched).height(6.dp),
+                    color = Color.Black.copy(alpha = 0.8f),
+                ) {}
+            }
         }
     }
 }

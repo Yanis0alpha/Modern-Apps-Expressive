@@ -3,9 +3,11 @@ package com.vayunmathur.youpipe.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.youpipe.platform.VideoRowState
 import kotlin.test.Test
@@ -47,16 +49,30 @@ class FeedGridPass3Test {
     fun feedVideoRow_clickOpensItsVideo() {
         var opened: Long? = null
         val row = VideoRowState(77, "Grid Video", "", "Chan", "3 views", null, "chan")
-        rule.setContent { FeedVideoRow(row = row, openVideo = { opened = it }) }
+        rule.setContent {
+            DynamicTheme {
+                FeedVideoRow(row = row, openVideo = { opened = it }, buttonGroup = true)
+            }
+        }
         rule.onNodeWithText("Grid Video").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Grid Video").performClick()
+        assertEquals(77L, opened)
+        opened = null
         rule.onNodeWithText("Grid Video").performClick()
         assertEquals(77L, opened)
     }
 
     @Test
     fun feedVideoRow_showsAuthorStatsAndReason() {
-        val row = VideoRowState(78, "Reason Video", "", "Chan", "3 views", "Because you watched X", "chan", percentWatched = 0.5f)
-        rule.setContent { FeedVideoRow(row = row, openVideo = {}) }
+        val row = VideoRowState(
+            78, "Reason Video", "", "Chan", "3 views", "Because you watched X", "chan",
+            percentWatched = 0.5f,
+        )
+        rule.setContent {
+            DynamicTheme {
+                FeedVideoRow(row = row, openVideo = {}, buttonGroup = true)
+            }
+        }
         rule.onNodeWithText("Reason Video").assertIsDisplayed()
         rule.onNodeWithText("Chan").assertIsDisplayed()
         rule.onNodeWithText("3 views").assertIsDisplayed()

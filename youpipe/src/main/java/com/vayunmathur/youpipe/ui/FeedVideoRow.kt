@@ -1,24 +1,15 @@
 package com.vayunmathur.youpipe.ui
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.youpipe.platform.VideoRowState
 
-
 /**
- * One video in a feed grid: a thumbnail stacked over its title and stats, opening [openVideo].
+ * One video in a feed, opening [openVideo].
  *
- * The compact feed keeps calling [VideoRow] directly so its shared-element title key stays
- * single-origin (see the `titleSharedKey` note there); the grid is only ever composed on
- * expanded widths, so keying its own rows cannot collide with the phone list.
+ * The home recommendation feed enables [buttonGroup] so the thumbnail and details form a
+ * connected vertical pair of Material 3 buttons. Other lists keep the original row treatment.
  */
 @Composable
 fun FeedVideoRow(
@@ -27,12 +18,15 @@ fun FeedVideoRow(
     modifier: Modifier = Modifier,
     titleSharedKey: Any? = null,
     overflowActions: List<Pair<String, () -> Unit>> = emptyList(),
+    buttonGroup: Boolean = false,
 ) {
     VideoRow(
         row = row,
-        modifier = modifier.invisibleClickable { openVideo(row.videoID) },
+        modifier = if (buttonGroup) modifier else modifier.invisibleClickable { openVideo(row.videoID) },
         overflowActions = overflowActions,
         titleSharedKey = titleSharedKey,
         vertical = true,
+        buttonGroup = buttonGroup,
+        onVideoClick = { openVideo(row.videoID) },
     )
 }

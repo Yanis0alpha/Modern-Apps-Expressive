@@ -3,62 +3,49 @@ package com.vayunmathur.youpipe.ui
 // SCAFFOLD SEARCH EXCEPTION: expandable Material3 SearchBar whose expanded overlay is the search-results/suggestions surface (see the raw-scaffold exception below)
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.rememberSearchBarState
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.SearchBarDefaults
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.image.ImageRequest
-import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.youpipe.R
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.SearchBarDefaults
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.youpipe.Route
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.SearchActions
 import com.vayunmathur.youpipe.platform.SearchResultRow
 import com.vayunmathur.youpipe.platform.SearchUiState
 import com.vayunmathur.youpipe.platform.VideoRowState
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
-import com.vayunmathur.youpipe.platform.resolveWatchUrl
-import com.vayunmathur.youpipe.platform.blockChannel
-import com.vayunmathur.youpipe.platform.boostChannel
-import com.vayunmathur.youpipe.platform.loadRecommendations
-import com.vayunmathur.youpipe.platform.pinChannel
-import com.vayunmathur.youpipe.platform.removeInterest
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 
 /**
@@ -161,52 +148,116 @@ fun SearchScreen(
             }
         },
     ) { paddingValues ->
-        if (state.recommendationsLoading) {
-            // No refresh in flight on this screen: progress text affordance.
-            Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Loading\u2026")
-            }
-        } else if (state.recommendations.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.empty_recommendations),
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-            )
-        } else if (isExpandedWidth()) {
-            FeedGrid(
-                rows = state.recommendations,
-                key = { it.videoID },
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-            ) { row ->
-                FeedVideoRow(
-                    row = row,
-                    openVideo = actions::openVideo,
-                    titleSharedKey = "youpipe-video-title-${row.videoID}",
-                    overflowActions = listOf(
-                        stringResource(R.string.action_not_interested) to { actions.notInterested(row.channelKey) },
-                        stringResource(R.string.action_more_like_this) to { actions.moreLikeThis(row.channelKey) },
-                        stringResource(R.string.action_pin_channel) to { actions.pinChannel(row.channelKey) },
-                        stringResource(R.string.action_block_channel) to { actions.blockChannel(row.channelKey) },
-                    ),
+        FeedBackdrop(Modifier.fillMaxSize().padding(paddingValues)) {
+            if (state.recommendationsLoading) {
+                // No refresh in flight on this screen: progress text affordance.
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Loading\u2026")
+                }
+            } else if (state.recommendations.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.empty_recommendations),
+                    modifier = Modifier.fillMaxSize(),
                 )
-            }
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-                items(state.recommendations, key = { it.videoID }) { row ->
-                    VideoRow(
+            } else if (isExpandedWidth()) {
+                FeedGrid(
+                    rows = state.recommendations,
+                    key = { it.videoID },
+                    modifier = Modifier.fillMaxSize(),
+                ) { row ->
+                    FeedVideoRow(
                         row = row,
-                        modifier = Modifier.invisibleClickable { actions.openVideo(row.videoID) },
-                        // Only the feed is keyed, not the search overlay above it: both are composed
-                        // at once, and a video in each would give one key two origins.
+                        openVideo = actions::openVideo,
                         titleSharedKey = "youpipe-video-title-${row.videoID}",
-                        overflowActions = listOf(
-                            stringResource(R.string.action_not_interested) to { actions.notInterested(row.channelKey) },
-                            stringResource(R.string.action_more_like_this) to { actions.moreLikeThis(row.channelKey) },
-                            stringResource(R.string.action_pin_channel) to { actions.pinChannel(row.channelKey) },
-                            stringResource(R.string.action_block_channel) to { actions.blockChannel(row.channelKey) },
-                        ),
+                        buttonGroup = true,
+                        overflowActions = recommendationOverflowActions(row, actions),
                     )
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(state.recommendations, key = { it.videoID }) { row ->
+                        FeedVideoRow(
+                            row = row,
+                            openVideo = actions::openVideo,
+                            buttonGroup = true,
+                            // Only the feed is keyed, not the search overlay above it: both are composed
+                            // at once, and a video in each would give one key two origins.
+                            titleSharedKey = "youpipe-video-title-${row.videoID}",
+                            overflowActions = recommendationOverflowActions(row, actions),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun recommendationOverflowActions(
+    row: VideoRowState,
+    actions: SearchActions,
+): List<Pair<String, () -> Unit>> = listOf(
+    stringResource(R.string.action_not_interested) to { actions.notInterested(row.channelKey) },
+    stringResource(R.string.action_more_like_this) to { actions.moreLikeThis(row.channelKey) },
+    stringResource(R.string.action_pin_channel) to { actions.pinChannel(row.channelKey) },
+    stringResource(R.string.action_block_channel) to { actions.blockChannel(row.channelKey) },
+)
+
+private data class FeedBackdropShape(
+    val x: Float,
+    val y: Float,
+    val size: Dp,
+    val rotation: Float,
+    val shapeIndex: Int,
+    val colorIndex: Int,
+)
+
+/** Five stable, softly tinted Material 3 shapes behind the recommendation feed. */
+@Composable
+private fun FeedBackdrop(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val shapes = remember {
+            val random = Random(0x4D335F)
+            List(5) {
+                FeedBackdropShape(
+                    x = random.nextFloat(),
+                    y = random.nextFloat(),
+                    size = (56 + random.nextInt(88)).dp,
+                    rotation = random.nextInt(-28, 29).toFloat(),
+                    shapeIndex = random.nextInt(5),
+                    colorIndex = random.nextInt(5),
+                )
+            }
+        }
+        val shapeTokens: List<Shape> = listOf(
+            CircleShape,
+            MaterialTheme.shapes.medium,
+            MaterialTheme.shapes.large,
+            MaterialTheme.shapes.extraLarge,
+            MaterialTheme.shapes.largeIncreased,
+        )
+        val colorTokens = listOf(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.errorContainer,
+        )
+
+        shapes.forEach { shape ->
+            val xRange = (maxWidth - shape.size).coerceAtLeast(0.dp)
+            val yRange = (maxHeight - shape.size).coerceAtLeast(0.dp)
+            Box(
+                Modifier.offset(x = xRange * shape.x, y = yRange * shape.y)
+                    .size(shape.size)
+                    .rotate(shape.rotation)
+                    .clip(shapeTokens[shape.shapeIndex])
+                    .background(colorTokens[shape.colorIndex].copy(alpha = 0.17f)),
+            )
+        }
+        content()
     }
 }
