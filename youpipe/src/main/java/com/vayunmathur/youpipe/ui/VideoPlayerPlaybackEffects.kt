@@ -277,17 +277,30 @@ internal fun VideoPlayerMediaItemEffect(
         // while it played - switched the video track off. Opening a video is where it comes back
         // on, and it has to: a disabled video track is a player that runs its clock, plays its
         // sound and draws nothing at all, not even a black frame.
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
-            .build()
+        //
+        // Only when it is off, though. Writing these parameters is a write to the whole selection,
+        // and a controller that has just connected starts from its own empty copy of them.
+        if (C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                .build()
+        }
 
         // The session may already be playing exactly this: the corner holds the video while the
         // user browses, and re-opening it must not restart it. Comparing the media item's uri as
         // well as its id keeps a real change (a different quality, a downloaded stream) on the
         // rebuilding path.
+        //
+        // The audio is part of the comparison: the item is first built before the audio streams
+        // have been picked, and a rebuild once they have is what gives the player its sound. That
+        // rebuild has the same id and the same video uri, so leaving the audio out of the test
+        // would keep the silent item forever.
         val playing = player.currentMediaItem
+        val playingAudio = playing?.mediaMetadata?.extras
+            ?.getString(PlaybackService.EXTRA_AUDIO_URI)
         val alreadyLoaded = playing?.mediaId == videoInfo.videoID.toString() &&
             playing.localConfiguration?.uri?.toString() == currentVideoStream.url &&
+            playingAudio == currentAudioStream?.url &&
             player.playbackState != Player.STATE_IDLE
         if (alreadyLoaded) {
             // The item is prepared and running, so the first-build resume point is spent.
