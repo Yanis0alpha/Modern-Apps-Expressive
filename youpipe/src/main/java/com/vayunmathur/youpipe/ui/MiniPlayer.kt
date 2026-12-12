@@ -206,8 +206,9 @@ fun MiniPlayer(
     val maxX = (containerWidthPx - widthPx - 2 * marginPx).coerceAtLeast(0f)
     // Free to be carried anywhere: it rests one clearance above the bottom edge, so the most it
     // can climb is that clearance plus a margin less than the whole window.
+    val heightPx = with(density) { height.toPx() }
     val baseClearancePx = with(density) { MiniPlayerBaseClearance.toPx() }
-    val minY = -(containerHeightPx - height.toPx() - baseClearancePx - marginPx).coerceAtMost(0f)
+    val minY = -(containerHeightPx - heightPx - baseClearancePx - marginPx).coerceAtMost(0f)
 
     val offsetX = remember { Animatable(0f) }
     val liftY = remember { Animatable(0f) }
