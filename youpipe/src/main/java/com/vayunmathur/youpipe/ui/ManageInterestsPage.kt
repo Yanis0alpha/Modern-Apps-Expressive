@@ -2,10 +2,9 @@ package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -61,67 +60,71 @@ fun ManageInterestsPage(
             if (topChannels.isEmpty()) {
                 item { EmptyRow(stringResource(R.string.label_no_channels)) }
             }
-            items(topChannels, key = { "ch-$it" }) { channelKey ->
+            itemsIndexed(topChannels, key = { _, key -> "ch-$key" }) { index, channelKey ->
                 val pinned = channelKey in pinnedKeys
-                ListItem(
-                    content = { Text(channelKey.decodeHtml(), style = MaterialTheme.typography.titleMedium) },
-                    supportingContent = { if (pinned) Text(stringResource(R.string.label_pinned)) },
-                    trailingContent = {
-                        androidx.compose.foundation.layout.Row {
-                            TextButton(onClick = {
-                                if (pinned) ypvm.clearChannelPreference(channelKey) else ypvm.pinChannel(channelKey)
-                            }) { Text(stringResource(if (pinned) R.string.action_unpin else R.string.action_pin)) }
-                            TextButton(onClick = { ypvm.removeInterest(channelKey = channelKey) }) {
-                                Text(stringResource(UiR.string.remove))
-                            }
-                        }
-                    },
-                )
+                SettingsTile(
+                    shape = stackedTileShape(index, topChannels.size),
+                    modifier = settingsTileSlot(index),
+                ) {
+                    SettingsTileText(
+                        channelKey.decodeHtml(),
+                        if (pinned) stringResource(R.string.label_pinned) else null,
+                    )
+                    TextButton(onClick = {
+                        if (pinned) ypvm.clearChannelPreference(channelKey) else ypvm.pinChannel(channelKey)
+                    }) { Text(stringResource(if (pinned) R.string.action_unpin else R.string.action_pin)) }
+                    TextButton(onClick = { ypvm.removeInterest(channelKey = channelKey) }) {
+                        Text(stringResource(UiR.string.remove))
+                    }
+                }
             }
 
             item { SectionHeader(stringResource(R.string.label_your_topics)) }
             if (topKeywords.isEmpty()) {
                 item { EmptyRow(stringResource(R.string.label_no_topics)) }
             }
-            items(topKeywords, key = { "kw-$it" }) { keyword ->
-                ListItem(
-                    content = { Text(keyword, style = MaterialTheme.typography.titleMedium) },
-                    trailingContent = {
-                        TextButton(onClick = { ypvm.removeInterest(keyword = keyword) }) {
-                            Text(stringResource(UiR.string.remove))
-                        }
-                    },
-                )
+            itemsIndexed(topKeywords, key = { _, key -> "kw-$key" }) { index, keyword ->
+                SettingsTile(
+                    shape = stackedTileShape(index, topKeywords.size),
+                    modifier = settingsTileSlot(index),
+                ) {
+                    SettingsTileText(keyword)
+                    TextButton(onClick = { ypvm.removeInterest(keyword = keyword) }) {
+                        Text(stringResource(UiR.string.remove))
+                    }
+                }
             }
 
             item { SectionHeader(stringResource(R.string.label_blocked_channels)) }
             if (blockedChannels.isEmpty()) {
                 item { EmptyRow(stringResource(R.string.label_no_blocked_channels)) }
             }
-            items(blockedChannels, key = { "bl-$it" }) { channelKey ->
-                ListItem(
-                    content = { Text(channelKey.decodeHtml(), style = MaterialTheme.typography.titleMedium) },
-                    trailingContent = {
-                        TextButton(onClick = { ypvm.clearChannelPreference(channelKey) }) {
-                            Text(stringResource(R.string.action_unblock))
-                        }
-                    },
-                )
+            itemsIndexed(blockedChannels, key = { _, key -> "bl-$key" }) { index, channelKey ->
+                SettingsTile(
+                    shape = stackedTileShape(index, blockedChannels.size),
+                    modifier = settingsTileSlot(index),
+                ) {
+                    SettingsTileText(channelKey.decodeHtml())
+                    TextButton(onClick = { ypvm.clearChannelPreference(channelKey) }) {
+                        Text(stringResource(R.string.action_unblock))
+                    }
+                }
             }
 
             item { SectionHeader(stringResource(R.string.label_muted_keywords)) }
             if (mutedKeywords.isEmpty()) {
                 item { EmptyRow(stringResource(R.string.label_no_muted_keywords)) }
             }
-            items(mutedKeywords, key = { "mk-$it" }) { keyword ->
-                ListItem(
-                    content = { Text(keyword, style = MaterialTheme.typography.titleMedium) },
-                    trailingContent = {
-                        TextButton(onClick = { ypvm.unmuteKeyword(keyword) }) {
-                            Text(stringResource(R.string.action_unmute))
-                        }
-                    },
-                )
+            itemsIndexed(mutedKeywords, key = { _, key -> "mk-$key" }) { index, keyword ->
+                SettingsTile(
+                    shape = stackedTileShape(index, mutedKeywords.size),
+                    modifier = settingsTileSlot(index),
+                ) {
+                    SettingsTileText(keyword)
+                    TextButton(onClick = { ypvm.unmuteKeyword(keyword) }) {
+                        Text(stringResource(R.string.action_unmute))
+                    }
+                }
             }
         }
     }

@@ -12,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -33,6 +32,9 @@ fun SettingsPage(
     val currentPreset = RecommendationPreset.entries.firstOrNull { it.name == recPrefs.preset }
     val presetSummary = currentPreset?.let { presetLabel(it) } ?: stringResource(R.string.preset_custom)
 
+    // Four entries, one connected stack, like every other list in the app.
+    val slots = 4
+
     AppScaffold(
         title = stringResource(UiR.string.settings),
     ) { padding ->
@@ -41,29 +43,45 @@ fun SettingsPage(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            SettingsRow(
-                title = stringResource(R.string.settings_general_content),
+            SettingsTile(
+                shape = stackedTileShape(0, slots),
+                modifier = settingsTileSlot(0),
                 onClick = { backStack.add(Route.SettingsGeneral) },
-            )
-            SettingsRow(
-                title = stringResource(R.string.settings_sponsorblock),
-                supportingText = pluralStringResource(
-                    R.plurals.settings_sponsorblock_summary,
-                    blockedCount,
-                    blockedCount,
-                    ALL_SPONSOR_CATEGORIES.size,
-                ),
+            ) {
+                SettingsTileText(stringResource(R.string.settings_general_content))
+            }
+            SettingsTile(
+                shape = stackedTileShape(1, slots),
+                modifier = settingsTileSlot(1),
                 onClick = { backStack.add(Route.SettingsSponsorBlock) },
-            )
-            SettingsRow(
-                title = stringResource(R.string.label_recommendations),
-                supportingText = presetSummary,
+            ) {
+                SettingsTileText(
+                    stringResource(R.string.settings_sponsorblock),
+                    pluralStringResource(
+                        R.plurals.settings_sponsorblock_summary,
+                        blockedCount,
+                        blockedCount,
+                        ALL_SPONSOR_CATEGORIES.size,
+                    ),
+                )
+            }
+            SettingsTile(
+                shape = stackedTileShape(2, slots),
+                modifier = settingsTileSlot(2),
                 onClick = { backStack.add(Route.SettingsRecommendations) },
-            )
-            SettingsRow(
-                title = stringResource(R.string.settings_data),
+            ) {
+                SettingsTileText(
+                    stringResource(R.string.label_recommendations),
+                    presetSummary,
+                )
+            }
+            SettingsTile(
+                shape = stackedTileShape(3, slots),
+                modifier = settingsTileSlot(3),
                 onClick = { backStack.add(Route.SettingsData) },
-            )
+            ) {
+                SettingsTileText(stringResource(R.string.settings_data))
+            }
         }
     }
 }

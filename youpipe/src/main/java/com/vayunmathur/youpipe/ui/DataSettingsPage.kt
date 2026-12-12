@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
@@ -62,28 +61,44 @@ fun DataSettingsPage(
             ) {
                 if (isLoading) LinearProgressIndicator({ progress }, modifier = Modifier.fillMaxWidth())
                 SettingsSection(title = stringResource(R.string.title_history)) {
-                    SettingsRow(
-                        title = stringResource(R.string.clear_history),
+                    SettingsTile(
+                        shape = stackedTileShape(0, 1),
+                        modifier = settingsTileSlot(0),
                         onClick = { backStack.add(Route.ClearHistoryDialog) },
-                    )
+                    ) {
+                        SettingsTileText(stringResource(R.string.clear_history))
+                    }
                 }
                 SettingsSection(title = stringResource(R.string.label_backup_restore)) {
-                    SettingsRow(
-                        title = stringResource(R.string.label_export_youpipe),
+                    val slots = 4
+                    SettingsTile(
+                        shape = stackedTileShape(0, slots),
+                        modifier = settingsTileSlot(0),
                         onClick = { exportLauncher.launch("youpipe_subscriptions.json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_restore_youpipe),
+                    ) {
+                        SettingsTileText(stringResource(R.string.label_export_youpipe))
+                    }
+                    SettingsTile(
+                        shape = stackedTileShape(1, slots),
+                        modifier = settingsTileSlot(1),
                         onClick = { restoreLauncher.launch("application/json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_import_newpipe),
+                    ) {
+                        SettingsTileText(stringResource(R.string.label_restore_youpipe))
+                    }
+                    SettingsTile(
+                        shape = stackedTileShape(2, slots),
+                        modifier = settingsTileSlot(2),
                         onClick = { newPipeLauncher.launch("application/json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_import_youtube),
+                    ) {
+                        SettingsTileText(stringResource(R.string.label_import_newpipe))
+                    }
+                    SettingsTile(
+                        shape = stackedTileShape(3, slots),
+                        modifier = settingsTileSlot(3),
                         onClick = { youtubeLauncher.launch("application/zip") },
-                    )
+                    ) {
+                        SettingsTileText(stringResource(R.string.label_import_youtube))
+                    }
                 }
             }
     }

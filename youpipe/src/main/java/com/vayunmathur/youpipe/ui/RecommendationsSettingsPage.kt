@@ -23,9 +23,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
@@ -100,7 +98,7 @@ fun RecommendationsSettingsPage(
             )
 
             SettingsSection(title = stringResource(R.string.label_rec_sources)) {
-                SOURCE_TOGGLES.forEach { (source, labelRes) ->
+                SOURCE_TOGGLES.forEachIndexed { index, (source, labelRes) ->
                     val enabled = when (source) {
                         RecSource.RELATED -> recPrefs.sourceRelated
                         RecSource.TRENDING -> recPrefs.sourceTrending
@@ -108,30 +106,42 @@ fun RecommendationsSettingsPage(
                         RecSource.TOP_CHANNEL -> recPrefs.sourceTopChannel
                         RecSource.SEARCH -> recPrefs.sourceSearch
                     }
-                    SettingsSwitchRow(
-                        title = stringResource(labelRes),
-                        checked = enabled,
-                        onCheckedChange = { ypvm.toggleSource(source) },
-                    )
+                    SettingsTile(
+                        shape = stackedTileShape(index, SOURCE_TOGGLES.size),
+                        modifier = settingsTileSlot(index),
+                        toggle = SettingsToggle(enabled) { ypvm.toggleSource(source) },
+                    ) {
+                        SettingsTileText(stringResource(labelRes))
+                        SettingsSwitch(enabled)
+                    }
                 }
             }
 
             SettingsSection(title = stringResource(R.string.label_rec_content_filters)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_hide_shorts),
-                    checked = recPrefs.hideShorts,
-                    onCheckedChange = { ypvm.setHideShorts(it) },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_hide_live),
-                    checked = recPrefs.hideLive,
-                    onCheckedChange = { ypvm.setHideLive(it) },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_hide_paid),
-                    checked = recPrefs.hidePaid,
-                    onCheckedChange = { ypvm.setHidePaid(it) },
-                )
+                SettingsTile(
+                    shape = stackedTileShape(0, 3),
+                    modifier = settingsTileSlot(0),
+                    toggle = SettingsToggle(recPrefs.hideShorts) { ypvm.setHideShorts(it) },
+                ) {
+                    SettingsTileText(stringResource(R.string.label_hide_shorts))
+                    SettingsSwitch(recPrefs.hideShorts)
+                }
+                SettingsTile(
+                    shape = stackedTileShape(1, 3),
+                    modifier = settingsTileSlot(1),
+                    toggle = SettingsToggle(recPrefs.hideLive) { ypvm.setHideLive(it) },
+                ) {
+                    SettingsTileText(stringResource(R.string.label_hide_live))
+                    SettingsSwitch(recPrefs.hideLive)
+                }
+                SettingsTile(
+                    shape = stackedTileShape(2, 3),
+                    modifier = settingsTileSlot(2),
+                    toggle = SettingsToggle(recPrefs.hidePaid) { ypvm.setHidePaid(it) },
+                ) {
+                    SettingsTileText(stringResource(R.string.label_hide_paid))
+                    SettingsSwitch(recPrefs.hidePaid)
+                }
                 DurationField(
                     label = stringResource(R.string.label_min_duration),
                     seconds = recPrefs.minDurationSec,
@@ -144,10 +154,13 @@ fun RecommendationsSettingsPage(
                 )
             }
 
-            SettingsRow(
-                title = stringResource(R.string.title_manage_interests),
+            SettingsTile(
+                shape = stackedTileShape(0, 1),
+                modifier = settingsTileSlot(0),
                 onClick = { backStack.add(Route.ManageInterests) },
-            )
+            ) {
+                SettingsTileText(stringResource(R.string.title_manage_interests))
+            }
             Button(
                 onClick = { ypvm.resetAlgorithm() },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -40,12 +39,16 @@ fun SponsorBlockSettingsPage(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsSection(title = stringResource(R.string.label_sponsorblock)) {
-                ALL_SPONSOR_CATEGORIES.forEach { category ->
-                    SettingsSwitchRow(
-                        title = SPONSOR_CATEGORY_LABELS[category] ?: category,
-                        checked = category in sponsorBlockCategories,
-                        onCheckedChange = { ypvm.toggleSponsorBlockCategory(category) },
-                    )
+                ALL_SPONSOR_CATEGORIES.forEachIndexed { index, category ->
+                    val checked = category in sponsorBlockCategories
+                    SettingsTile(
+                        shape = stackedTileShape(index, ALL_SPONSOR_CATEGORIES.size),
+                        modifier = settingsTileSlot(index),
+                        toggle = SettingsToggle(checked) { ypvm.toggleSponsorBlockCategory(category) },
+                    ) {
+                        SettingsTileText(SPONSOR_CATEGORY_LABELS[category] ?: category)
+                        SettingsSwitch(checked)
+                    }
                 }
             }
         }

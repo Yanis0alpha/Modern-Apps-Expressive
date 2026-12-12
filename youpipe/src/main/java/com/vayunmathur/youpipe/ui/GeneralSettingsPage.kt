@@ -1,6 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,16 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconArrowDropDown
-import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_OPTIONS
@@ -58,32 +55,49 @@ fun GeneralSettingsPage(
                 DefaultPageSelector(
                     selectedKey = defaultPage,
                     onSelect = { ypvm.setDefaultPage(it) },
+                    shape = stackedTileShape(0, 2),
                 )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_dearrow),
-                    supportingText = stringResource(R.string.label_dearrow_description),
-                    checked = deArrowEnabled,
-                    onCheckedChange = { ypvm.setDeArrowEnabled(it) },
-                )
+                SettingsTile(
+                    shape = stackedTileShape(1, 2),
+                    modifier = settingsTileSlot(1),
+                    toggle = SettingsToggle(deArrowEnabled) { ypvm.setDeArrowEnabled(it) },
+                ) {
+                    SettingsTileText(
+                        stringResource(R.string.label_dearrow),
+                        stringResource(R.string.label_dearrow_description),
+                    )
+                    SettingsSwitch(deArrowEnabled)
+                }
             }
             SettingsSection(title = stringResource(R.string.label_player)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_keep_controls_visible),
-                    supportingText = stringResource(R.string.label_keep_controls_visible_description),
-                    checked = keepControlsVisible,
-                    onCheckedChange = { ypvm.setKeepPlayerControlsVisible(it) },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_notification_style_progress),
-                    supportingText = stringResource(R.string.label_notification_style_progress_description),
-                    checked = notificationStyleProgress,
-                    onCheckedChange = { ypvm.setNotificationStyleProgressBar(it) },
-                )
+                SettingsTile(
+                    shape = stackedTileShape(0, 2),
+                    modifier = settingsTileSlot(0),
+                    toggle = SettingsToggle(keepControlsVisible) { ypvm.setKeepPlayerControlsVisible(it) },
+                ) {
+                    SettingsTileText(
+                        stringResource(R.string.label_keep_controls_visible),
+                        stringResource(R.string.label_keep_controls_visible_description),
+                    )
+                    SettingsSwitch(keepControlsVisible)
+                }
+                SettingsTile(
+                    shape = stackedTileShape(1, 2),
+                    modifier = settingsTileSlot(1),
+                    toggle = SettingsToggle(notificationStyleProgress) { ypvm.setNotificationStyleProgressBar(it) },
+                ) {
+                    SettingsTileText(
+                        stringResource(R.string.label_notification_style_progress),
+                        stringResource(R.string.label_notification_style_progress_description),
+                    )
+                    SettingsSwitch(notificationStyleProgress)
+                }
             }
             SettingsSection(title = stringResource(R.string.label_youtube_content)) {
                 LanguageSelector(
                     selectedCode = youtubeLanguage,
                     onSelect = { ypvm.setYouTubeLanguage(it) },
+                    shape = stackedTileShape(0, 1),
                 )
             }
         }
@@ -92,19 +106,17 @@ fun GeneralSettingsPage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LanguageSelector(selectedCode: String, onSelect: (String) -> Unit) {
+private fun LanguageSelector(selectedCode: String, onSelect: (String) -> Unit, shape: Shape) {
     var expanded by remember { mutableStateOf(false) }
     val systemDefault = stringResource(R.string.label_system_default)
     val options = remember { listOf("" to null) + YOUTUBE_LANGUAGES.map { it.first to it.second } }
     val currentName = YOUTUBE_LANGUAGES.firstOrNull { it.first == selectedCode }?.second ?: systemDefault
 
-    Box {
-        ListItem(
-            content = { Text(stringResource(R.string.label_youtube_language)) },
-            supportingContent = { Text(currentName) },
-            trailingContent = { IconArrowDropDown() },
-            modifier = Modifier.clickable { expanded = true },
-        )
+    Box(settingsTileSlot(0)) {
+        SettingsTile(shape = shape, onClick = { expanded = true }) {
+            SettingsTileText(stringResource(R.string.label_youtube_language), currentName)
+            IconArrowDropDown()
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (code, name) ->
                 DropdownMenuItem(
@@ -118,18 +130,16 @@ private fun LanguageSelector(selectedCode: String, onSelect: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DefaultPageSelector(selectedKey: String, onSelect: (String) -> Unit) {
+private fun DefaultPageSelector(selectedKey: String, onSelect: (String) -> Unit, shape: Shape) {
     var expanded by remember { mutableStateOf(false) }
     val currentLabelRes = (DEFAULT_PAGE_OPTIONS.firstOrNull { it.first == selectedKey }
         ?: DEFAULT_PAGE_OPTIONS.first()).second
 
-    Box {
-        ListItem(
-            content = { Text(stringResource(R.string.label_default_page)) },
-            supportingContent = { Text(stringResource(currentLabelRes)) },
-            trailingContent = { IconArrowDropDown() },
-            modifier = Modifier.clickable { expanded = true },
-        )
+    Box(settingsTileSlot(0)) {
+        SettingsTile(shape = shape, onClick = { expanded = true }) {
+            SettingsTileText(stringResource(R.string.label_default_page), stringResource(currentLabelRes))
+            IconArrowDropDown()
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DEFAULT_PAGE_OPTIONS.forEach { (key, labelRes) ->
                 DropdownMenuItem(

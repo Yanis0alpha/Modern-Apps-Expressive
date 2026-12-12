@@ -982,7 +982,18 @@ fun Switch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-) = androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+    /**
+     * What sits inside the thumb: an icon that names the state. Null leaves the thumb plain, the
+     * M3 default - apps that want the icon'd switch pass their own so the icon set stays theirs.
+     */
+    thumbContent: (@Composable () -> Unit)? = null,
+) = androidx.compose.material3.Switch(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    modifier = modifier,
+    enabled = enabled,
+    thumbContent = thumbContent,
+)
 
 @Composable
 fun RadioButton(
