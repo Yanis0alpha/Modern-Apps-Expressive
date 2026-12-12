@@ -49,6 +49,16 @@ internal fun stackedTileShape(index: Int, count: Int): Shape {
 }
 
 /**
+ * The same geometry along a row instead of down a column: 24 dp on the ends of the group, 4 dp on
+ * the edges that face each other. It is what makes a group of buttons read as one control.
+ */
+internal fun connectedSegmentShape(index: Int, count: Int): Shape {
+    val start = if (index <= 0) STACK_CORNER_OUTER else STACK_CORNER_INNER
+    val end = if (index >= count - 1) STACK_CORNER_OUTER else STACK_CORNER_INNER
+    return RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
+}
+
+/**
  * One tile of a stack: a group, a channel, a saved folder.
  *
  * A row-shaped button on the feed's card tone - so a page keeps the feed's language without

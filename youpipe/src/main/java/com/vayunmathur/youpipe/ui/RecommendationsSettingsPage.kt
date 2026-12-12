@@ -1,6 +1,11 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,15 +21,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Slider
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
@@ -70,16 +78,10 @@ fun RecommendationsSettingsPage(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                RecommendationPreset.entries.forEach { preset ->
-                    FilterChip(
-                        selected = recPrefs.preset == preset.name,
-                        onClick = { ypvm.setPreset(preset) },
-                        label = { Text(presetLabel(preset)) },
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                }
-            }
+            PresetGroup(
+                selectedName = recPrefs.preset,
+                onSelect = { ypvm.setPreset(it) },
+            )
 
             SettingsSection(title = stringResource(R.string.label_rec_sources)) {
                 SOURCE_TOGGLES.forEachIndexed { index, (source, labelRes) ->
@@ -167,6 +169,56 @@ fun RecommendationsSettingsPage(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(stringResource(R.string.action_reset_algorithm))
+            }
+        }
+    }
+}
+
+/**
+ * The presets as one connected, single-choice group: the M3 connected button group, in the app's
+ * geometry - 24 dp on the ends, 4 dp on the facing edges, the feed's 2 dp between.
+ *
+ * They sit in a row, never one under another: a preset is a choice between neighbours, and a
+ * choice you have to scroll to compare is not a choice. Labels wrap inside their own segment (the
+ * longest one needs three lines) and every segment is the same width and the same height, so the
+ * group reads as one control rather than as four buttons that happen to be near each other.
+ */
+@Composable
+private fun PresetGroup(selectedName: String, onSelect: (RecommendationPreset) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(StackedTileGap),
+    ) {
+        RecommendationPreset.entries.forEachIndexed { index, preset ->
+            val selected = preset.name == selectedName
+            Surface(
+                onClick = { onSelect(preset) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                shape = connectedSegmentShape(index, RecommendationPreset.entries.size),
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurface,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = Spacing.xs, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        presetLabel(preset),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
