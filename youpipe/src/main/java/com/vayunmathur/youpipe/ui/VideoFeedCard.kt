@@ -1,5 +1,8 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +49,7 @@ import com.vayunmathur.youpipe.platform.VideoRowState
  * Stateless, like [VideoRow]: every string it draws is already formatted by `videoRowState`.
  * The whole card opens the video; only the overflow button takes its own tap.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VideoFeedCard(
     row: VideoRowState,
@@ -58,9 +62,26 @@ fun VideoFeedCard(
      */
     titleSharedKey: Any? = null,
     overflowActions: List<Pair<String, () -> Unit>> = emptyList(),
+    /**
+     * Where a long press goes, when the caller has one - a history list selecting several
+     * videos, say. Null keeps the card on the plain invisible tap it has always had.
+     */
+    onLongClick: (() -> Unit)? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier.invisibleClickable { openVideo(row.videoID) },
+        modifier.then(
+            if (onLongClick == null) {
+                Modifier.invisibleClickable { openVideo(row.videoID) }
+            } else {
+                Modifier.combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = { openVideo(row.videoID) },
+                    onLongClick = onLongClick,
+                )
+            }
+        ),
         verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
     ) {
         // First piece: the capture, rounded on all four corners like every segment of a group.

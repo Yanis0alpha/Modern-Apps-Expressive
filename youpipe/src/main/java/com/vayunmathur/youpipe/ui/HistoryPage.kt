@@ -4,8 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -26,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -83,7 +88,14 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
         }
         return
     }
+    // The phone list is the feed's: the same cards, in one column, on black - a video already
+    // watched is still a video with a picture, a title and its stats, and the feed is where that
+    // shape was decided. The resume bar on the capture is what makes the difference: it says how
+    // much of it there is behind you.
+    val context = LocalContext.current
     LazyListScaffold(
+        containerColor = Color.Black,
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         floatingActionButton = {
             if (inSelectionMode) {
                 FloatingActionButton(onClick = {
@@ -97,35 +109,41 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
     ) {
         items(history, key = { it.id }) { historyItem ->
                 val isSelected = historyItem.id in selectedIds
-                VideoItem(
-                    backStack, youPipeViewModel, historyItem.videoItem, true,
-                    modifier = Modifier.combinedClickable(
-                        onClick = {
+                Box(Modifier.padding(horizontal = Spacing.md)) {
+                    VideoFeedCard(
+                        row = videoRowState(
+                            context = context,
+                            videoInfo = historyItem.videoItem,
+                            showAuthor = true,
+                            percentWatched = watchedPercent(
+                                historyItem.progress,
+                                historyItem.videoItem.duration,
+                            ),
+                        ),
+                        // Selecting is a mode: while it is on, a tap picks the entry instead of
+                        // opening it, which is what it did when this list was a row of thumbnails.
+                        openVideo = { videoID ->
                             if (inSelectionMode) {
                                 selectedIds = if (isSelected) selectedIds - historyItem.id
                                 else selectedIds + historyItem.id
                             } else {
-                                backStack.add(Route.VideoPage(historyItem.videoItem.videoID))
+                                backStack.add(Route.VideoPage(videoID))
                             }
                         },
-                        onLongClick = {
-                            selectedIds = selectedIds + historyItem.id
-                        }
-                    ),
-                    backupOnClick = false,
-                    trailingContent = if (inSelectionMode) {
-                        {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = {
-                                    selectedIds = if (isSelected) selectedIds - historyItem.id
-                                    else selectedIds + historyItem.id
-                                }
-                            )
-                        }
-                    } else null,
-                    titleSharedKey = "youpipe-video-title-${historyItem.videoItem.videoID}",
-                )
+                        titleSharedKey = "youpipe-video-title-${historyItem.videoItem.videoID}",
+                        onLongClick = { selectedIds = selectedIds + historyItem.id },
+                    )
+                    if (inSelectionMode) {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = {
+                                selectedIds = if (isSelected) selectedIds - historyItem.id
+                                else selectedIds + historyItem.id
+                            },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
+                        )
+                    }
+                }
             }
     }
 }
