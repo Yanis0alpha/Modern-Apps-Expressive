@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.offset
@@ -50,6 +51,12 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // the host renders. A dialog pushed over a video is a destination in its own right, so in
     // that case the video stays in the host's list and the dialog opens over it as it always did.
     val visibleStack = stack.dropLastWhile { it is Route.VideoPage }
+
+    // A video is a route of its own, drawn over the page it was opened from, so the host's back
+    // handler only ever sees the page below it - and at the root sees nothing left to pop, which
+    // would make back leave the app mid-video. This handler covers the video, and any other
+    // route the host is not showing; at the root it disables itself so back leaves as it should.
+    BackHandler(enabled = stack.size > 1) { backStack.pop() }
 
     // The bar follows the feed down and back up. One value for both: the fraction the bar is
     // translated by, published so the corner player and the feed's buttons can descend into the

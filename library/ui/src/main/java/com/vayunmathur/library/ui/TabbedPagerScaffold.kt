@@ -253,7 +253,10 @@ fun <T : NavKey> TabbedPagerScaffold(
     bottomBarFraction: () -> Float = { 1f },
     content: @Composable (T) -> Unit,
 ) {
-    val current = backStack.last()
+    // A stack that has been popped past its root has nothing to draw, and asking it for its
+    // current tab used to throw NoSuchElementException out of a recomposition - killing the
+    // process instead of the screen that emptied it. There is no route to show, so show none.
+    val current = backStack.backStack.lastOrNull() ?: return
     val select: (RouteTab<T>) -> Unit = { tab ->
         if (current != tab.route) backStack.reset(tab.route)
     }

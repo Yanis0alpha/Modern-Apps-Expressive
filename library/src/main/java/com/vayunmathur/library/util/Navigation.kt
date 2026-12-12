@@ -1,5 +1,6 @@
 package com.vayunmathur.library.util
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
@@ -582,6 +583,9 @@ private fun <T : NavKey> NavHostChrome(
     entryProvider: EntryProviderScope<T>.() -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
+    // Read here, in composition: back at the root has to leave the app, and a composable
+    // cannot reach for the activity from inside the callback.
+    val activity = LocalActivity.current
     Box(
         Modifier
             .fillMaxSize()
@@ -613,6 +617,15 @@ private fun <T : NavKey> NavHostChrome(
                         Box(Modifier.weight(1f)) {
                             NavDisplay(
                                 modifier = Modifier.fillMaxSize(),
+                                // System back pops the stack this host was given, not the list
+                                // above: a screen that keeps a destination out of `visibleBackStack`
+                                // hands over a plain List, and NavDisplay's own default only pops
+                                // when that list is mutable - so back was doing nothing at all in
+                                // those apps. At the root there is nothing left to pop, and back
+                                // leaves instead of emptying the stack.
+                                onBack = {
+                                    if (backStack.backStack.size > 1) backStack.pop() else activity?.finish()
+                                },
                                 sceneStrategies = listOf(DialogSceneStrategy(), sceneStrategy),
                                 // The destination decides: the motion is read off the entry the
                                 // user is arriving at when pushing, and off the one they are
