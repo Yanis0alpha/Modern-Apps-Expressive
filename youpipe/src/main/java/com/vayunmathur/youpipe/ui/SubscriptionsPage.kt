@@ -1,7 +1,7 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -13,8 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,19 +28,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.ImageRequest
-import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.pressedShape
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.pressedShape
 import com.vayunmathur.library.util.BottomNavBarFloatingMargin
 import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
@@ -62,19 +57,23 @@ fun SubscriptionsPage(
     val subscriptions by youPipeViewModel.subscriptions.collectAsState()
     val categories by youPipeViewModel.categoryNames.collectAsState()
     val fetchProgress by youPipeViewModel.fetchProgress.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var groupSheetOpen by remember { mutableStateOf(false) }
 
     // A plain scrolling list with no top bar: LazyListScaffold with no title draws none,
     // and owns the list insets the raw Scaffold + LazyColumn pair was deriving by hand.
     //
-    // Black, like the feed, and the groups tile floats over it rather than sitting in the list:
-    // the groups are what this page is for, so naming one is reachable from anywhere in it.
+    // Black, like the feed, and the groups bar floats over it rather than sitting in the list:
+    // naming a group is reachable from anywhere in the page.
+    //
+    // Two stacks, kept apart. The groups are the page's own structure - button-group tiles, the
+    // feed's corners and 2 dp gaps turned down a column - and the channels you follow are its
+    // contents, in a stack of the same kind below their own heading. One never runs into the
+    // other: each has a heading and its own rounded ends.
     LazyListScaffold(
         containerColor = Color.Black,
         overlay = {
-            GroupsTile(
+            GroupsBar(
                 onAdd = { groupSheetOpen = true },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -101,48 +100,41 @@ fun SubscriptionsPage(
                 }
             }
             item {
-                ListItem(modifier = Modifier.clickable {
-                    backStack.add(Route.SubscriptionVideosPage(null))
-                }) {
-                    Text(stringResource(R.string.label_all_subscriptions))
-                }
+                SubscriptionTile(
+                    title = stringResource(R.string.label_all_subscriptions),
+                    shape = subscriptionTileShape(0, 1),
+                    onClick = { backStack.add(Route.SubscriptionVideosPage(null)) },
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
             }
-            items(categories, key = { it }) {
-                ListItem(modifier = Modifier.clickable {
-                    backStack.add(Route.SubscriptionVideosPage(it))
-                }, trailingContent = {
-                    IconButton({
-                        backStack.add(Route.CreateSubscriptionCategory(it))
-                    }) {
-                        IconEdit()
-                    }
-                }) {
-                    Text(it)
-                }
+            item { SectionLabel(stringResource(R.string.label_groups)) }
+            itemsIndexed(categories, key = { _, name -> name }) { index, name ->
+                SubscriptionTile(
+                    title = name,
+                    shape = subscriptionTileShape(index, categories.size),
+                    onClick = { backStack.add(Route.SubscriptionVideosPage(name)) },
+                    onEdit = { backStack.add(Route.CreateSubscriptionCategory(name)) },
+                    modifier = Modifier
+                        .padding(horizontal = Spacing.lg)
+                        .padding(top = if (index == 0) 0.dp else SubscriptionTileGap),
+                )
             }
-            item {
-                ListItem { Text(stringResource(R.string.label_channels)) }
-            }
-            items(subscriptions, key = { it.id }) {
-                // Only this list is keyed, not the channel rows in the search overlay on the next
+            item { SectionLabel(stringResource(R.string.label_channels)) }
+            itemsIndexed(subscriptions, key = { _, it -> it.id }) { index, subscription ->
+                // Only this stack is keyed, not the channel rows in the search overlay on the next
                 // tab: one key needs one origin, and the pager composes both mid-swipe.
-                ListItem(modifier = Modifier
-                    .sharedContainer("youpipe-channel-${it.channelID}")
-                    .clickable { backStack.add(Route.ChannelPage(it.channelID)) },
-                    overlineContent = {}, supportingContent = {}, leadingContent = {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(it.avatarURL)
-                            .memoryCacheKey("sub-avatar-${it.id}")
-                            .build(),
-                        contentDescription = null,
-                        Modifier.sharedContent("youpipe-channel-avatar-${it.channelID}")
-                            .size(24.dp)
-                            .clip(CircleShape)
-                    )
-                }) {
-                    Text(it.name.decodeHtml())
-                }
+                SubscriptionTile(
+                    title = subscription.name.decodeHtml(),
+                    shape = subscriptionTileShape(index, subscriptions.size),
+                    onClick = { backStack.add(Route.ChannelPage(subscription.channelID)) },
+                    avatarURL = subscription.avatarURL,
+                    avatarModifier = Modifier
+                        .sharedContent("youpipe-channel-avatar-${subscription.channelID}"),
+                    modifier = Modifier
+                        .padding(horizontal = Spacing.lg)
+                        .padding(top = if (index == 0) 0.dp else SubscriptionTileGap)
+                        .sharedContainer("youpipe-channel-${subscription.channelID}"),
+                )
             }
     }
 
@@ -159,17 +151,38 @@ fun SubscriptionsPage(
 }
 
 /**
+ * The heading of one of the page's two stacks, with the room that keeps the two apart.
+ *
+ * The margin above is what separates a stack from whatever came before it - a heading alone would
+ * not: two lists with nothing between them read as one list with a stray word in it.
+ */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(
+            start = Spacing.lg,
+            end = Spacing.lg,
+            top = Spacing.lg,
+            bottom = Spacing.sm,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+/**
  * The floating groups bar: a tile with a button in it.
  *
  * The tile is the band - full width between the floating margins, the navigation bar's height and
  * round ends, in the Material You container colour. It is decoration and takes no touch: the word
  * sits at its far left, and nothing else about it responds.
  *
- * The one control is the button **in** the tile, at its far right: a filled icon button, which is
- * what makes the difference between "the bar is a button" and "there is a button on the bar".
+ * The one control is the button **in** the tile, at its far right: an icon button that morphs its
+ * own contour on press, the way a floating action button does.
  */
 @Composable
-private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+private fun GroupsBar(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
