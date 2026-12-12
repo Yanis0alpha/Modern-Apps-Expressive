@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.vayunmathur.library.ui.animatedColor
+import com.vayunmathur.library.ui.animatedDp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -30,7 +33,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -81,6 +83,29 @@ fun RecommendationsSettingsPage(
             PresetGroup(
                 selectedName = recPrefs.preset,
                 onSelect = { ypvm.setPreset(it) },
+            )
+
+            val dials = 3
+            SettingsSliderTile(
+                title = stringResource(R.string.label_dial_discovery),
+                value = recPrefs.discoveryFamiliar,
+                onValueChange = { ypvm.setDiscoveryFamiliar(it) },
+                shape = stackedTileShape(0, dials),
+                modifier = settingsTileSlot(0),
+            )
+            SettingsSliderTile(
+                title = stringResource(R.string.label_dial_fresh),
+                value = recPrefs.freshEvergreen,
+                onValueChange = { ypvm.setFreshEvergreen(it) },
+                shape = stackedTileShape(1, dials),
+                modifier = settingsTileSlot(1),
+            )
+            SettingsSliderTile(
+                title = stringResource(R.string.label_dial_diverse),
+                value = recPrefs.focusedDiverse,
+                onValueChange = { ypvm.setFocusedDiverse(it) },
+                shape = stackedTileShape(2, dials),
+                modifier = settingsTileSlot(2),
             )
 
             SettingsSection(title = stringResource(R.string.label_rec_sources)) {
@@ -140,23 +165,6 @@ fun RecommendationsSettingsPage(
                 )
             }
 
-            Column(Modifier.padding(top = 8.dp)) {
-                RecommendationSlider(
-                    label = stringResource(R.string.label_dial_discovery),
-                    value = recPrefs.discoveryFamiliar,
-                    onChange = { ypvm.setDiscoveryFamiliar(it) },
-                )
-                RecommendationSlider(
-                    label = stringResource(R.string.label_dial_fresh),
-                    value = recPrefs.freshEvergreen,
-                    onChange = { ypvm.setFreshEvergreen(it) },
-                )
-                RecommendationSlider(
-                    label = stringResource(R.string.label_dial_diverse),
-                    value = recPrefs.focusedDiverse,
-                    onChange = { ypvm.setFocusedDiverse(it) },
-                )
-            }
             SettingsTile(
                 shape = stackedTileShape(0, 1),
                 modifier = settingsTileSlot(0),
@@ -173,6 +181,13 @@ fun RecommendationsSettingsPage(
         }
     }
 }
+
+/** The corners the group is built from: the outer ends, the facing edges, and a rounded selection. */
+private val SegmentEdgeCorner = 24.dp
+private val SegmentInnerCorner = 4.dp
+
+/** Large enough that Compose clamps it to half the segment: a stadium however tall the label makes it. */
+private val SegmentRoundCorner = 96.dp
 
 /**
  * The presets as one connected, single-choice group: the M3 connected button group, in the app's
@@ -194,16 +209,39 @@ private fun PresetGroup(selectedName: String, onSelect: (RecommendationPreset) -
     ) {
         RecommendationPreset.entries.forEachIndexed { index, preset ->
             val selected = preset.name == selectedName
+            // Expressive selection: the chosen segment rounds off to a stadium while its
+            // neighbours keep the connected geometry - the corner on each side animates to a
+            // radius large enough to clamp to half the segment, which is what "round" is.
+            val last = index == RecommendationPreset.entries.lastIndex
+            val startCorner = animatedDp(
+                if (selected) SegmentRoundCorner
+                else if (index == 0) SegmentEdgeCorner
+                else SegmentInnerCorner
+            )
+            val endCorner = animatedDp(
+                if (selected) SegmentRoundCorner
+                else if (last) SegmentEdgeCorner
+                else SegmentInnerCorner
+            )
             Surface(
                 onClick = { onSelect(preset) },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                shape = connectedSegmentShape(index, RecommendationPreset.entries.size),
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurface,
+                shape = RoundedCornerShape(
+                    topStart = startCorner,
+                    bottomStart = startCorner,
+                    topEnd = endCorner,
+                    bottomEnd = endCorner,
+                ),
+                color = animatedColor(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+                contentColor = animatedColor(
+                    if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurface
+                ),
             ) {
                 Box(
                     modifier = Modifier
@@ -230,14 +268,6 @@ internal fun presetLabel(preset: RecommendationPreset): String = when (preset) {
     RecommendationPreset.BALANCED -> stringResource(R.string.preset_balanced)
     RecommendationPreset.MOSTLY_SUBSCRIPTIONS -> stringResource(R.string.preset_mostly_subscriptions)
     RecommendationPreset.DEEP_DIVES -> stringResource(R.string.preset_deep_dives)
-}
-
-@Composable
-private fun RecommendationSlider(label: String, value: Float, onChange: (Float) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Slider(value = value.coerceIn(0f, 1f), onValueChange = onChange, valueRange = 0f..1f)
-    }
 }
 
 @Composable

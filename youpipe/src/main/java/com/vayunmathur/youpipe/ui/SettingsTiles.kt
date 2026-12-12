@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Spacing
@@ -143,4 +144,39 @@ internal fun SettingsSwitch(checked: Boolean) {
             else IconClose(Modifier.size(SwitchIconSize))
         },
     )
+}
+
+/**
+ * A settings tile that holds a dial: its label, then the slider under it.
+ *
+ * A slider needs the tile's whole width and a little height to be usable with a thumb, so it is
+ * laid out down the tile rather than across it - and it still wears the tile's tone, corners and
+ * gaps, so a dial looks like the choice it belongs to instead of floating on the page.
+ */
+@Composable
+internal fun SettingsSliderTile(
+    title: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.md, top = Spacing.md, bottom = Spacing.xs),
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = value.coerceIn(0f, 1f),
+                onValueChange = onValueChange,
+                valueRange = 0f..1f,
+            )
+        }
+    }
 }
