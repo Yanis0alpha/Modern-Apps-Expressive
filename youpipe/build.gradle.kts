@@ -9,8 +9,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The launcher icon is the fork's own mark, committed in res/ rather than generated from a
+// Material Symbol: an adaptive icon (background #2A1658, res/drawable/veyro_mark.xml on top) and
+// its themed monochrome layer. See youpipe/branding/veyro-logo.svg for the source artwork.
 launcherIcon {
-    symbol = "play_arrow"
+    custom = true
 }
 
 // Google TV hardware runs a 32-bit userspace: an arm64-only APK is rejected at install.

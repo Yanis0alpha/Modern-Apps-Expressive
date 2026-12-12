@@ -26,6 +26,13 @@ interface LauncherIconExtension {
      * padding. The translate is derived so the glyph stays centered.
      */
     val scale: Property<Double>
+
+    /**
+     * Set when the app commits its own adaptive icon instead of asking for one
+     * generated from a Material Symbol. Nothing is generated then, and no symbol
+     * has to be declared - which also keeps that app's build off the network.
+     */
+    val custom: Property<Boolean>
 }
 
 // Downloads the outlined Material Symbol at [ref], wraps its path in the standard

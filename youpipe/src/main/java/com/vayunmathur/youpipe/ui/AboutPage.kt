@@ -1,28 +1,29 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
@@ -36,79 +37,64 @@ import com.vayunmathur.youpipe.Route
 private const val SOURCE_URL = "https://github.com/Yanis0alpha/Modern-Apps-Expressive"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
-/** The size of the mark, and how many entries stand under it. */
-private val MarkSize = 112.dp
-private const val AboutSlots = 3
+/** The mark's size, the ink it sits on, and how many entries stand under it. */
+private val MarkSize = 128.dp
+private val BrandInk = Color(0xFF2A1658)
+private const val AboutSlots = 4
 
 /**
  * Who this build is.
  *
- * A fork needs a face of its own or it is just the app it forked with a different name in the
- * launcher, so the page opens on Veyro's mark: a V holding a play triangle - the two things the
- * app is, one word and one control, drawn by hand rather than cropped from an icon set.
+ * A fork needs a face of its own or it is the app it forked with a different name in the
+ * launcher, so the page opens on Veyro's logo - the petal blob, the V, and the play triangle it
+ * holds - in the first of the page's tiles rather than floating above them. It is the same
+ * vector the launcher icon is built from, so the icon and the page can never drift apart.
  *
  * Under it, the three facts a fork owes its users: which build this is, where the source lives,
  * and what it is licensed under. The footer says whose fork it is.
+ *
+ * No top bar: the page has nothing to put in one, so its name floats in the same pill the
+ * settings and the library wear, and back is the system's.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutPage(backStack: NavBackStack<Route>) {
     val context = LocalContext.current
 
-    AppScaffold(
-        title = stringResource(R.string.about_title),
-        backStack = backStack,
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Column(
+    LazyListScaffold(
+        containerColor = Color.Black,
+        overlay = {
+            TitlePill(
+                stringResource(R.string.about_title),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.lg, bottom = Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Surface(
-                    modifier = Modifier.size(MarkSize),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ) {
-                    VeyroMark(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(Spacing.md),
-                    )
-                }
-                Spacer(Modifier.height(Spacing.lg))
-                Text("Veyro", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    stringResource(R.string.about_tagline),
-                    modifier = Modifier.padding(
-                        start = Spacing.lg,
-                        end = Spacing.lg,
-                        top = Spacing.xs,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            SettingsTile(
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = Spacing.sm),
+            )
+        },
+    ) {
+        item(key = "title-inset") { Spacer(Modifier.height(TitlePillInset)) }
+        item(key = "about-mark") {
+            VeyroTile(
                 shape = stackedTileShape(0, AboutSlots),
                 modifier = settingsTileSlot(0),
+            )
+        }
+        item(key = "about-version") {
+            SettingsTile(
+                shape = stackedTileShape(1, AboutSlots),
+                modifier = settingsTileSlot(1),
             ) {
                 SettingsTileText(
                     stringResource(R.string.about_version),
                     BuildConfig.VERSION_NAME,
                 )
             }
+        }
+        item(key = "about-source") {
             SettingsTile(
-                shape = stackedTileShape(1, AboutSlots),
-                modifier = settingsTileSlot(1),
+                shape = stackedTileShape(2, AboutSlots),
+                modifier = settingsTileSlot(2),
                 onClick = { ExternalIntents.openUrl(context, SOURCE_URL) },
             ) {
                 SettingsTileText(
@@ -116,9 +102,11 @@ fun AboutPage(backStack: NavBackStack<Route>) {
                     "github.com/Yanis0alpha/Modern-Apps-Expressive",
                 )
             }
+        }
+        item(key = "about-license") {
             SettingsTile(
-                shape = stackedTileShape(2, AboutSlots),
-                modifier = settingsTileSlot(2),
+                shape = stackedTileShape(3, AboutSlots),
+                modifier = settingsTileSlot(3),
                 onClick = { ExternalIntents.openUrl(context, LICENSE_URL) },
             ) {
                 SettingsTileText(
@@ -126,47 +114,66 @@ fun AboutPage(backStack: NavBackStack<Route>) {
                     stringResource(R.string.about_license_value),
                 )
             }
-
+        }
+        item(key = "about-footer") {
             Text(
                 stringResource(R.string.about_footer),
                 modifier = Modifier.padding(
                     start = Spacing.lg,
                     end = Spacing.lg,
                     top = Spacing.lg,
+                    bottom = Spacing.lg,
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(Spacing.lg))
         }
     }
 }
 
 /**
- * The mark: a V, and a play triangle cradled in its mouth.
+ * The first tile: the logo on its own ink, then the name and its line.
  *
- * Drawn in one colour and two strokes, so it reads at 20 dp in a launcher and at 112 dp here, and
- * so the fork's identity is code rather than an asset someone has to keep exporting.
+ * The mark is drawn at the logo's own proportions - a 108-unit square with 30 of corner - rather
+ * than inside one of the expressive shapes, so the in-app tile and the launcher icon are the same
+ * picture at two sizes.
  */
 @Composable
-private fun VeyroMark(modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.primary
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val stroke = w * 0.12f
-        val leftShoulder = Offset(w * 0.17f, h * 0.22f)
-        val rightShoulder = Offset(w * 0.83f, h * 0.22f)
-        val apex = Offset(w * 0.5f, h * 0.82f)
-        drawLine(ink, leftShoulder, apex, strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(ink, rightShoulder, apex, strokeWidth = stroke, cap = StrokeCap.Round)
-        val play = Path().apply {
-            moveTo(w * 0.42f, h * 0.3f)
-            lineTo(w * 0.42f, h * 0.56f)
-            lineTo(w * 0.63f, h * 0.43f)
-            close()
+private fun VeyroTile(shape: Shape, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.veyro_mark),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(MarkSize)
+                    .clip(RoundedCornerShape(percent = 28))
+                    .background(BrandInk)
+                    .padding(Spacing.sm),
+            )
+            Spacer(Modifier.height(Spacing.md))
+            Text("Veyro", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.about_tagline),
+                modifier = Modifier.padding(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.xs,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
-        drawPath(play, ink)
     }
 }

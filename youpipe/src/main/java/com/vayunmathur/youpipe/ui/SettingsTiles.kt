@@ -1,5 +1,7 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -9,14 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
@@ -177,6 +182,36 @@ internal fun SettingsSliderTile(
                 onValueChange = onValueChange,
                 valueRange = 0f..1f,
             )
+        }
+    }
+}
+
+/** The glyph that opens a setting: an icon on one of the expressive shapes. */
+private val SettingsGlyphSize = 40.dp
+
+/**
+ * The glyph that opens a settings tile.
+ *
+ * The M3 expressive shapes are what give each setting its own silhouette - a cookie, a flower, a
+ * ghost - while the icon inside says which setting it is. Round, or nearly: a narrow shape (an
+ * arrow, a triangle) turns into a sliver at 40 dp and stops reading as a shape at all.
+ *
+ * The pick is fixed per setting rather than random per launch, so the same entry always wears the
+ * same silhouette: a shape that moves is a shape you cannot learn.
+ */
+@Composable
+internal fun SettingsGlyph(shape: Shape, icon: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(SettingsGlyphSize)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            icon()
         }
     }
 }

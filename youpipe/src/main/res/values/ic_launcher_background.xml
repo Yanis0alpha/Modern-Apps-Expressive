@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The rounded square the mark sits on, from branding/veyro-logo.svg. -->
+    <color name="ic_launcher_background">#2A1658</color>
+</resources>

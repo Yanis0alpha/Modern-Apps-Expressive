@@ -1,7 +1,9 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -12,7 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconBackup
+import com.vayunmathur.library.ui.IconInfo
+import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.IconSkipNext
+import com.vayunmathur.library.ui.IconTune
+import com.vayunmathur.library.ui.MaterialShapes
+import com.vayunmathur.library.ui.toShape
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
@@ -60,6 +70,8 @@ fun SettingsPage(
                 modifier = settingsTileSlot(0),
                 onClick = { backStack.add(Route.SettingsGeneral) },
             ) {
+                SettingsGlyph(MaterialShapes.Cookie9Sided.toShape()) { IconSettings(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
                 SettingsTileText(stringResource(R.string.settings_general_content))
             }
         }
@@ -69,6 +81,8 @@ fun SettingsPage(
                 modifier = settingsTileSlot(1),
                 onClick = { backStack.add(Route.SettingsSponsorBlock) },
             ) {
+                SettingsGlyph(MaterialShapes.Pill.toShape()) { IconSkipNext(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
                 SettingsTileText(
                     stringResource(R.string.settings_sponsorblock),
                     pluralStringResource(
@@ -86,6 +100,8 @@ fun SettingsPage(
                 modifier = settingsTileSlot(2),
                 onClick = { backStack.add(Route.SettingsRecommendations) },
             ) {
+                SettingsGlyph(MaterialShapes.Ghostish.toShape()) { IconTune(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
                 SettingsTileText(
                     stringResource(R.string.label_recommendations),
                     presetSummary,
@@ -98,6 +114,8 @@ fun SettingsPage(
                 modifier = settingsTileSlot(3),
                 onClick = { backStack.add(Route.SettingsData) },
             ) {
+                SettingsGlyph(MaterialShapes.Arch.toShape()) { IconBackup(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
                 SettingsTileText(stringResource(R.string.settings_data))
             }
         }
@@ -107,6 +125,8 @@ fun SettingsPage(
                 modifier = settingsTileSlot(4),
                 onClick = { backStack.add(Route.About) },
             ) {
+                SettingsGlyph(MaterialShapes.Flower.toShape()) { IconInfo(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
                 SettingsTileText(stringResource(R.string.about_title))
             }
         }
