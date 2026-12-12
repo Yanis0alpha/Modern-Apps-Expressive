@@ -1,7 +1,10 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.FilledIconButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEdit
@@ -37,6 +39,7 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.pressedShape
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.BottomNavBarFloatingMargin
@@ -181,11 +184,38 @@ private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             style = MaterialTheme.typography.titleMedium,
         )
-        FilledIconButton(
+        GroupsAddButton(
             onClick = onAdd,
             modifier = Modifier.align(Alignment.CenterEnd),
-        ) {
-            IconAdd()
-        }
+        )
+    }
+}
+
+/**
+ * The "+" in the tile, with the floating action button's contour: round at rest, squaring off
+ * under the finger and springing back when it is let go.
+ *
+ * The morph is [pressedShape] rather than a button component, because the button has to be the
+ * size the tile wants - 40 dp, inside a 64 dp band - and a FAB's own minimum is larger than that.
+ * What is kept is the part that is recognisably a FAB: the corner radius moving, on the fast
+ * spatial spring, driven by the press itself.
+ */
+@Composable
+private fun GroupsAddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(pressedShape(pressed = pressed, restingPercent = 50, pressedPercent = 24))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        IconAdd(tint = MaterialTheme.colorScheme.onPrimary)
     }
 }
