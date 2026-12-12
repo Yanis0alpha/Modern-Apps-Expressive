@@ -1,6 +1,13 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -30,6 +37,8 @@ import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconList
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.Surface
@@ -105,46 +114,74 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
         }
     }
 
+    val folderCount = 1 + (if (watchLater != null) 1 else 0)
+    var openFolder by remember { mutableStateOf<SavedFolder?>(null) }
+    // Watched "later" first, then the downloads: the order the library reads in.
+    val watchLaterItems = remember(allPlaylistItems, watchLater?.id) {
+        allPlaylistItems.filter { it.playlistId == watchLater?.id }.sortedBy { it.position }
+    }
+    val context = LocalContext.current
+
+    // On black like the feed and the history, with the title in a pill floating over the list
+    // rather than on a top bar - there is no back arrow to host, and a bar would take a band of
+    // the window the list cannot scroll into.
+    //
+    // Below it, the two folders the library always has, as one connected stack: the feed's
+    // corners and gaps turned down a column. Each opens as a sheet rather than as a page, so
+    // looking into one does not leave the library.
     LazyListScaffold(
-        title = stringResource(UiR.string.saved),
+        containerColor = Color.Black,
         state = listState,
+        overlay = {
+            SavedPill(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = Spacing.sm),
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { backStack.add(Route.CreatePlaylist) }) {
                 IconAdd()
             }
         },
     ) {
-            // Pinned: Downloads (the existing downloads UI, not a real playlist).
-            item(key = "pinned-downloads") {
-                ListItem(
-                    leadingContent = { IconDownload() },
-                    content = { Text(stringResource(R.string.title_downloads)) },
-                    supportingContent = {
-                        Text(pluralStringResource(R.plurals.playlist_video_count, downloadedVideos.size, downloadedVideos.size))
-                    },
-                    modifier = Modifier.clickable { backStack.add(Route.Downloads) },
-                )
-            }
-
-            // Pinned: the mandatory Watch later playlist.
+            var folderIndex = 0
             if (watchLater != null) {
+                val slot = folderIndex++
                 item(key = "pinned-watch-later") {
-                    ListItem(
-                        leadingContent = { IconList() },
-                        content = {
-                            Text(
-                                stringResource(R.string.playlist_watch_later),
-                                modifier = Modifier.sharedText("youpipe-playlist-name-${watchLater.id}"),
-                            )
-                        },
-                        supportingContent = {
-                            Text(pluralStringResource(R.plurals.playlist_video_count, counts[watchLater.id] ?: 0, counts[watchLater.id] ?: 0))
-                        },
-                        modifier = Modifier.clickable {
-                            backStack.add(Route.PlaylistDetail(watchLater.id))
-                        },
+                    StackedTile(
+                        title = stringResource(R.string.playlist_watch_later),
+                        supporting = pluralStringResource(
+                            R.plurals.playlist_video_count,
+                            counts[watchLater.id] ?: 0,
+                            counts[watchLater.id] ?: 0,
+                        ),
+                        leading = { IconList() },
+                        shape = stackedTileShape(slot, folderCount),
+                        onClick = { openFolder = SavedFolder.WatchLater },
+                        modifier = Modifier
+                            .padding(horizontal = Spacing.md)
+                            .padding(top = FoldersTopInset),
                     )
                 }
+            }
+            val downloadsSlot = folderIndex
+            item(key = "pinned-downloads") {
+                StackedTile(
+                    title = stringResource(R.string.title_downloads),
+                    supporting = pluralStringResource(
+                        R.plurals.playlist_video_count,
+                        downloadedVideos.size,
+                        downloadedVideos.size,
+                    ),
+                    leading = { IconDownload() },
+                    shape = stackedTileShape(downloadsSlot, folderCount),
+                    onClick = { openFolder = SavedFolder.Downloads },
+                    modifier = Modifier
+                        .padding(horizontal = Spacing.md)
+                        .padding(top = if (watchLater == null) FoldersTopInset else StackedTileGap),
+                )
             }
 
             // User playlists: reorderable via drag handle.
@@ -201,4 +238,52 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                 }
             }
     }
+
+    openFolder?.let { folder ->
+        val rows = when (folder) {
+            SavedFolder.Downloads -> downloadedVideos.map {
+                videoRowState(context, it.videoItem, showAuthor = true)
+            }
+            SavedFolder.WatchLater -> watchLaterItems.map {
+                videoRowState(context, it.videoItem, showAuthor = true)
+            }
+        }
+        SavedFolderSheet(
+            title = when (folder) {
+                SavedFolder.Downloads -> stringResource(R.string.title_downloads)
+                SavedFolder.WatchLater -> stringResource(R.string.playlist_watch_later)
+            },
+            rows = rows,
+            onOpenVideo = { videoID ->
+                openFolder = null
+                backStack.add(Route.VideoPage(videoID))
+            },
+            onDismiss = { openFolder = null },
+        )
+    }
+}
+
+/** Which of the library's two pinned folders a sheet is showing. */
+private enum class SavedFolder { WatchLater, Downloads }
+
+/** Room for the floating title pill above the first folder. */
+private val FoldersTopInset = 80.dp
+
+/**
+ * "Saved" in a pill, floating centred at the top of the library.
+ *
+ * Decoration, like the subscriptions bar: it names the page and takes no touch. A pill rather
+ * than a bar because there is nothing to put beside the word.
+ */
+@Composable
+private fun SavedPill(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(UiR.string.saved),
+        modifier = modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        style = MaterialTheme.typography.titleMedium,
+    )
 }

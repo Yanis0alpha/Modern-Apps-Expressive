@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,10 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ListItem
@@ -57,6 +63,7 @@ fun SubscriptionsPage(
     val subscriptions by youPipeViewModel.subscriptions.collectAsState()
     val categories by youPipeViewModel.categoryNames.collectAsState()
     val fetchProgress by youPipeViewModel.fetchProgress.collectAsState()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var groupSheetOpen by remember { mutableStateOf(false) }
 
@@ -100,39 +107,53 @@ fun SubscriptionsPage(
                 }
             }
             item {
-                SubscriptionTile(
+                StackedTile(
                     title = stringResource(R.string.label_all_subscriptions),
-                    shape = subscriptionTileShape(0, 1),
+                    shape = stackedTileShape(0, 1),
                     onClick = { backStack.add(Route.SubscriptionVideosPage(null)) },
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
             }
             item { SectionLabel(stringResource(R.string.label_groups)) }
             itemsIndexed(categories, key = { _, name -> name }) { index, name ->
-                SubscriptionTile(
+                StackedTile(
                     title = name,
-                    shape = subscriptionTileShape(index, categories.size),
+                    shape = stackedTileShape(index, categories.size),
                     onClick = { backStack.add(Route.SubscriptionVideosPage(name)) },
-                    onEdit = { backStack.add(Route.CreateSubscriptionCategory(name)) },
+                    trailing = {
+                        IconButton(onClick = { backStack.add(Route.CreateSubscriptionCategory(name)) }) {
+                            IconEdit()
+                        }
+                    },
                     modifier = Modifier
                         .padding(horizontal = Spacing.lg)
-                        .padding(top = if (index == 0) 0.dp else SubscriptionTileGap),
+                        .padding(top = if (index == 0) 0.dp else StackedTileGap),
                 )
             }
             item { SectionLabel(stringResource(R.string.label_channels)) }
             itemsIndexed(subscriptions, key = { _, it -> it.id }) { index, subscription ->
                 // Only this stack is keyed, not the channel rows in the search overlay on the next
                 // tab: one key needs one origin, and the pager composes both mid-swipe.
-                SubscriptionTile(
+                StackedTile(
                     title = subscription.name.decodeHtml(),
-                    shape = subscriptionTileShape(index, subscriptions.size),
+                    shape = stackedTileShape(index, subscriptions.size),
                     onClick = { backStack.add(Route.ChannelPage(subscription.channelID)) },
-                    avatarURL = subscription.avatarURL,
-                    avatarModifier = Modifier
-                        .sharedContent("youpipe-channel-avatar-${subscription.channelID}"),
+                    leading = {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(subscription.avatarURL)
+                                .memoryCacheKey("sub-avatar-${subscription.id}")
+                                .build(),
+                            contentDescription = null,
+                            Modifier
+                                .sharedContent("youpipe-channel-avatar-${subscription.channelID}")
+                                .size(24.dp)
+                                .clip(CircleShape),
+                        )
+                    },
                     modifier = Modifier
                         .padding(horizontal = Spacing.lg)
-                        .padding(top = if (index == 0) 0.dp else SubscriptionTileGap)
+                        .padding(top = if (index == 0) 0.dp else StackedTileGap)
                         .sharedContainer("youpipe-channel-${subscription.channelID}"),
                 )
             }
