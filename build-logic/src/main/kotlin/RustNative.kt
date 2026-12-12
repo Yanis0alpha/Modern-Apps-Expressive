@@ -375,6 +375,12 @@ fun Project.rustNativeLib(
     crate: String,
     remapLabel: String = crate,
     extraAbis: List<String> = emptyList(),
+    /**
+     * The API level the .so is linked against, which must not be higher than the oldest device
+     * that will load it: clang resolves libc symbols for this level, so a library linked at 31
+     * can reference functions an Android 9 libc does not export. Defaults to the repo's floor.
+     */
+    androidApiLevel: Int = 31,
     features: List<String> = emptyList(),
     srcDir: String = "src/main/rust",
     shaders: List<String> = emptyList(),
@@ -396,7 +402,6 @@ fun Project.rustNativeLib(
         maxParallelUsages.set(parallelCargo)
     }
 
-    val androidApiLevel = 31
 
     // Resolved once per build, not once per native module: every
     // rustNativeLib caller shares the stashed value via the Gradle extra

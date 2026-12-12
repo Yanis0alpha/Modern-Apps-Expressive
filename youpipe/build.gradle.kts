@@ -31,7 +31,13 @@ androidComponents {
 
 // YouTube (InnerTube) extractor — a Rust port of PipePipeExtractor. See youpipe/src/main/rust/.
 // extraAbis: the .so must also load on 32-bit Google TV.
-rustNativeLib("youpipe_extractor", "youpipe", extraAbis = listOf("armeabi-v7a"))
+rustNativeLib(
+    "youpipe_extractor",
+    "youpipe",
+    extraAbis = listOf("armeabi-v7a"),
+    // Linked against the phone's own libc level, not the repo's: see minSdk above.
+    androidApiLevel = 28,
+)
 
 // Only the class below actually loads libyoupipe_extractor: it calls
 // NativeExtractor.*, which initialises YouPipeNative (the one
@@ -108,6 +114,11 @@ android {
         // differ, so nothing may compare a component's class name against `packageName` - see
         // MainActivity's share targets.
         applicationId = "com.vayunmathur.veyro"
+        // This fork is asked to run on a Galaxy XCover 4s: Android 9 (API 28), 32-bit
+        // userspace. The shared libraries are compiled against 28 for it
+        // (common-conventions-library), and the Rust extractor is linked against 28 below, so
+        // it never reaches for a libc symbol the device does not export.
+        minSdk = 28
     }
 }
 

@@ -31,7 +31,8 @@ kotlin {
     android {
         namespace = "com.vayunmathur.everysync.core"
         compileSdk = 37
-        minSdk = 31
+        // Matches common-conventions-library: see the note there on why the floor is 28.
+        minSdk = 28
     }
 
     jvm()

@@ -81,7 +81,12 @@ configure<com.android.build.api.dsl.LibraryExtension> {
     }
 
     defaultConfig {
-        minSdk = 31
+        // 28, not 31: a library's floor caps the app that links it, and one fork of this repo
+        // (youpipe/Veyro) is asked to run on Android 9 with 32-bit userspace. Lowering a
+        // *library* changes nothing at runtime on newer devices - each app still declares its
+        // own floor in common-conventions-app - it only stops the manifest merger from
+        // rejecting an app that goes lower.
+        minSdk = 28
     }
 
     buildTypes {
