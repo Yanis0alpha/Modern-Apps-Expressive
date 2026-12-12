@@ -81,22 +81,6 @@ fun RecommendationsSettingsPage(
                 }
             }
 
-            RecommendationSlider(
-                label = stringResource(R.string.label_dial_discovery),
-                value = recPrefs.discoveryFamiliar,
-                onChange = { ypvm.setDiscoveryFamiliar(it) },
-            )
-            RecommendationSlider(
-                label = stringResource(R.string.label_dial_fresh),
-                value = recPrefs.freshEvergreen,
-                onChange = { ypvm.setFreshEvergreen(it) },
-            )
-            RecommendationSlider(
-                label = stringResource(R.string.label_dial_diverse),
-                value = recPrefs.focusedDiverse,
-                onChange = { ypvm.setFocusedDiverse(it) },
-            )
-
             SettingsSection(title = stringResource(R.string.label_rec_sources)) {
                 SOURCE_TOGGLES.forEachIndexed { index, (source, labelRes) ->
                     val enabled = when (source) {
@@ -154,6 +138,23 @@ fun RecommendationsSettingsPage(
                 )
             }
 
+            Column(Modifier.padding(top = 8.dp)) {
+                RecommendationSlider(
+                    label = stringResource(R.string.label_dial_discovery),
+                    value = recPrefs.discoveryFamiliar,
+                    onChange = { ypvm.setDiscoveryFamiliar(it) },
+                )
+                RecommendationSlider(
+                    label = stringResource(R.string.label_dial_fresh),
+                    value = recPrefs.freshEvergreen,
+                    onChange = { ypvm.setFreshEvergreen(it) },
+                )
+                RecommendationSlider(
+                    label = stringResource(R.string.label_dial_diverse),
+                    value = recPrefs.focusedDiverse,
+                    onChange = { ypvm.setFocusedDiverse(it) },
+                )
+            }
             SettingsTile(
                 shape = stackedTileShape(0, 1),
                 modifier = settingsTileSlot(0),
