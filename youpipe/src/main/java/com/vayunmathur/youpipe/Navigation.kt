@@ -25,6 +25,10 @@ import com.vayunmathur.youpipe.ui.siblingEntries
 fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     val backStack = rememberNavBackStack(initialBackStack)
     val tabs = navigationTabs()
+    // A video owns the window: while one is open the tabs step aside, so the picture and the
+    // player's controls have the whole of it rather than stopping above a bar that would only
+    // be a way out of something the user is in the middle of watching.
+    val bottomBarVisible = backStack.last() !is Route.VideoPage
     // Route-backed tabs: selecting a tab resets the stack to that sibling
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
@@ -37,6 +41,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
             backStack = backStack,
             tabs = tabs,
             bottomBarPresentation = BottomBarPresentation.Floating,
+            bottomBarVisible = bottomBarVisible,
         ) {
             MainNavigation(backStack) {
                 siblingEntries(backStack, ypvm)

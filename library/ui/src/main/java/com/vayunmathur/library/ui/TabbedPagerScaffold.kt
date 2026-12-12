@@ -236,6 +236,12 @@ fun <T : NavKey> TabbedPagerScaffold(
     topBar: @Composable () -> Unit = {},
     leadingBottomBar: @Composable () -> Unit = {},
     bottomBarPresentation: BottomBarPresentation = BottomBarPresentation.Docked,
+    /**
+     * Whether the tabs are drawn at all. A destination that owns the whole window - a video
+     * player, a camera - says no and gets the window; the space the bar reserved is handed back
+     * to the page, so nothing is left holding a band for a bar that is not there.
+     */
+    bottomBarVisible: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
     val current = backStack.last()
@@ -260,14 +266,16 @@ fun <T : NavKey> TabbedPagerScaffold(
             Row(
                 Modifier.padding(start = start, end = end, bottom = bottom),
             ) {
-                NavigationRail(Modifier.fillMaxHeight()) {
-                    tabs.forEach { tab ->
-                        NavigationRailItem(
-                            selected = tab.route == current,
-                            onClick = { select(tab) },
-                            icon = tab.icon ?: {},
-                            label = { Text(tab.label) },
-                        )
+                if (bottomBarVisible) {
+                    NavigationRail(Modifier.fillMaxHeight()) {
+                        tabs.forEach { tab ->
+                            NavigationRailItem(
+                                selected = tab.route == current,
+                                onClick = { select(tab) },
+                                icon = tab.icon ?: {},
+                                label = { Text(tab.label) },
+                            )
+                        }
                     }
                 }
                 Box(
@@ -289,7 +297,7 @@ fun <T : NavKey> TabbedPagerScaffold(
                 // A floating bar is drawn over the page instead of taking this slot: a slotted
                 // bar reserves a band of window that no page can scroll into, so a feed would
                 // stop dead above the pill rather than running behind it.
-                if (!floatingBar) {
+                if (bottomBarVisible && !floatingBar) {
                     Column(Modifier.fillMaxWidth()) {
                         leadingBottomBar()
                         RouteBottomNavBar(
@@ -316,7 +324,7 @@ fun <T : NavKey> TabbedPagerScaffold(
                         .padding(bottom = bottom)
                         .consumeWindowInsets(PaddingValues(bottom = bottom)),
                 ) { content(current) }
-                if (floatingBar) {
+                if (floatingBar && bottomBarVisible) {
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                         RouteBottomNavBar(
                             tabs = tabs,

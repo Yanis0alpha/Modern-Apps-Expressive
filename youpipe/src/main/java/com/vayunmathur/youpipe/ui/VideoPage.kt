@@ -35,7 +35,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
-import com.vayunmathur.youpipe.ui.findActivity
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.ui.rememberIsInPipMode
 import com.vayunmathur.youpipe.platform.VideoDetailActions
@@ -322,7 +321,8 @@ fun VideoPage(
             },
             fullscreen = isFullscreen,
             titleSharedKey = "youpipe-video-title-$videoID",
-        ) {
+            infoModifier = pageInfoModifier,
+        ) { playerModifier, pageInfoModifier ->
             videoData?.let { data ->
                 if (videoStreams.isNotEmpty()) {
                     Box(playerModifier) {

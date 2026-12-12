@@ -54,6 +54,12 @@ fun VideoDetailScreen(
     initialTab: Int = 0,
     /** Morphs the title out of the feed row the user tapped. Null when nothing morphs into it. */
     titleSharedKey: Any? = null,
+    /**
+     * The layer the information below the player is drawn on. On a phone it carries the movement
+     * that takes the information down and away as the picture folds into the corner - the picture
+     * belongs to the corner, the title and the comments do not.
+     */
+    infoModifier: Modifier = Modifier,
     player: @Composable () -> Unit = {},
 ) {
     AppScaffold(topBar = {}) { paddingValues ->
@@ -83,10 +89,12 @@ fun VideoDetailScreen(
                     }
                 } else {
                     player()
-                    VideoDetails(state, actions, titleSharedKey)
+                    Column(Modifier.fillMaxWidth().weight(1f).then(infoModifier)) {
+                        VideoDetails(state, actions, titleSharedKey)
 
-                    if(!fullscreen) {
-                        DetailTabs(state, actions, initialTab, withDescription = true, modifier = Modifier.weight(1f))
+                        if(!fullscreen) {
+                            DetailTabs(state, actions, initialTab, withDescription = true, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }

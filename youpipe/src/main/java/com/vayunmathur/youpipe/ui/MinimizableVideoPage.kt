@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +30,12 @@ import kotlinx.coroutines.launch
  * reason this is a scaled layer rather than an animated size: a video screen that grows its own
  * layout takes the bar and the system insets with it.
  *
+ * The page comes apart as it folds. The picture keeps the movement - it shrinks into the corner -
+ * while everything that describes the video (its title, its actions, its comments) belongs to the
+ * open screen, not to the corner, so it slides down out of the way as the picture leaves. Two
+ * modifiers carry that: [content] receives one for the player and one for the information below
+ * it, and applies each to its own layer.
+ *
  * The drag is handed back as a modifier instead of being applied here because only the video
  * itself should fold the page - the description and the comments below it still scroll.
  */
@@ -37,11 +44,12 @@ internal fun MinimizableVideoPage(
     fullscreen: Boolean,
     onExitFullscreen: () -> Unit,
     onMinimized: () -> Unit,
-    content: @Composable (playerModifier: Modifier) -> Unit,
+    content: @Composable (playerModifier: Modifier, infoModifier: Modifier) -> Unit,
 ) {
     val reveal = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var minimizing by remember { mutableStateOf(false) }
+    val dragJob = remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
         reveal.animateTo(1f)
@@ -60,7 +68,7 @@ internal fun MinimizableVideoPage(
         if (fullscreen) onExitFullscreen() else minimizing = true
     }
 
-    val dragToMinimize = Modifier.pointerInput(Unit) {
+    val playerModifier = Modifier.pointerInput(Unit) {
         detectVerticalDragGestures(
             onDragEnd = {
                 if (reveal.value < 0.72f) {
@@ -71,11 +79,21 @@ internal fun MinimizableVideoPage(
             },
             onVerticalDrag = { change, dragAmount ->
                 change.consume()
-                scope.launch {
-                    reveal.snapTo((reveal.value - dragAmount / size.height * 1.8f).coerceIn(0f, 1f))
-                }
+                val target = (reveal.value - dragAmount / size.height * 1.8f).coerceIn(0f, 1f)
+                // One snap at a time. A coroutine per touch event queues behind the one before it
+                // and the picture ends up following the finger a few frames late, which is what a
+                // drag that feels heavy is.
+                dragJob.value?.cancel()
+                dragJob.value = scope.launch { reveal.snapTo(target) }
             },
         )
+    }
+
+    // The information leaves the open screen as the picture leaves it: down, and out.
+    val infoModifier = Modifier.graphicsLayer {
+        val progress = reveal.value
+        translationY = (1f - progress) * size.height * 0.55f
+        alpha = progress.coerceIn(0f, 1f)
     }
 
     Box(
@@ -101,6 +119,6 @@ internal fun MinimizableVideoPage(
                 }
             },
     ) {
-        content(dragToMinimize)
+        content(playerModifier, infoModifier)
     }
 }
