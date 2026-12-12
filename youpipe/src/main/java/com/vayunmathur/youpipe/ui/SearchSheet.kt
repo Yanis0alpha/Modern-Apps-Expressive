@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
-import com.vayunmathur.library.ui.IconRepeat
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaterialShapes
 import com.vayunmathur.library.ui.ModalBottomSheet
@@ -157,8 +156,8 @@ private fun SearchResults(
 }
 
 /**
- * The sheet before its first query: one of the Material shapes holding the same loop the button
- * on the home screen is drawn with, and the invitation under it.
+ * The sheet before its first query: one of the Material shapes holding the same magnifier the
+ * button on the home screen is drawn with, and the invitation under it.
  *
  * A shape rather than a circle or a rounded rectangle, because this is the one place in the sheet
  * that can carry the expressive language - the field above is a pill and the results are feed
@@ -179,7 +178,7 @@ private fun SearchStartHint() {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            IconRepeat(
+            IconSearch(
                 modifier = Modifier.size(56.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
