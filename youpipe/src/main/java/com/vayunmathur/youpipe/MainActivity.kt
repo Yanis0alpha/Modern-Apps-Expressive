@@ -2,6 +2,10 @@ package com.vayunmathur.youpipe
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
@@ -13,6 +17,7 @@ import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModelFactory
 import com.vayunmathur.youpipe.platform.defaultBackStack
+import com.vayunmathur.youpipe.ui.VeyroTheme
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -29,6 +34,31 @@ class MainActivity : MaActivity() {
         // (replaces the previous LaunchedEffect(Unit) in setContent).
         youPipeViewModel
         initialBackStack = resolveInitialBackStack(intent)
+    }
+
+    /**
+     * Veyro's palette on devices without wallpaper colours: see [VeyroTheme]. From Android 12
+     * the app keeps its Material You theme and follows the system.
+     */
+    @Composable
+    override fun AppTheme(content: @Composable () -> Unit) {
+        VeyroTheme(content = content)
+    }
+
+    /**
+     * The pre-Android-12 palette is dark whatever the system is set to, so those devices get
+     * dark scrims and light bar icons: otherwise the bars follow the *system's* light mode and
+     * come out white over a black app.
+     */
+    override fun applyEdgeToEdge() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            enableEdgeToEdge()
+        } else {
+            enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+                navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            )
+        }
     }
 
     @Composable
