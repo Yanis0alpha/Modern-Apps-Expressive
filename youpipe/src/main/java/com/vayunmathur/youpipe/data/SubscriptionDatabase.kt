@@ -129,6 +129,23 @@ val MIGRATION_5_6 = Migration(5, 6) {
     it.execSQL("ALTER TABLE `RecommendationPreferences` ADD COLUMN `hidePaid` INTEGER NOT NULL DEFAULT 0")
 }
 
+/**
+ * Groups get a table of their own, so that naming one is enough to create it.
+ *
+ * The membership rows are the same as before; every distinct category already in them is carried
+ * over as a group, which is what they all were.
+ */
+val MIGRATION_7_8 = Migration(7, 8) {
+    it.execSQL(
+        "CREATE TABLE IF NOT EXISTS `SubscriptionGroup` (" +
+            "`category` TEXT NOT NULL, PRIMARY KEY(`category`))"
+    )
+    it.execSQL(
+        "INSERT OR IGNORE INTO `SubscriptionGroup` (`category`) " +
+            "SELECT DISTINCT `category` FROM `SubscriptionCategory`"
+    )
+}
+
 val MIGRATION_6_7 = Migration(6, 7) {
     it.execSQL("ALTER TABLE `HistoryVideo` ADD COLUMN `isPaid` INTEGER NOT NULL DEFAULT 0")
     it.execSQL("ALTER TABLE `DownloadedVideo` ADD COLUMN `isPaid` INTEGER NOT NULL DEFAULT 0")
@@ -220,8 +237,9 @@ interface SubscriptionVideoDao {
         KeywordPreference::class,
         Playlist::class,
         PlaylistItem::class,
+        SubscriptionGroup::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 /** Subscription Database: a room database implementation for subscription database. */
@@ -248,6 +266,7 @@ abstract class SubscriptionDatabase : RoomDatabase() {
             MIGRATION_4_5,
             MIGRATION_5_6,
             MIGRATION_6_7,
+            MIGRATION_7_8,
         )
     }
 }

@@ -80,6 +80,9 @@ class SubscriptionRepository internal constructor(
 
     val subscriptions: Flow<List<Subscription>> get() = subscriptionDao.getAllFlow()
     val subscriptionCategories: Flow<List<SubscriptionCategory>> get() = subscriptionCategoryDao.getAllFlow()
+
+    /** Every group, empty ones included - the membership rows alone cannot say a group exists. */
+    val subscriptionGroupNames: Flow<List<String>> get() = subscriptionCategoryDao.getGroupNamesFlow()
     val subscriptionVideos: Flow<List<SubscriptionVideo>> get() = subscriptionVideoDao.getAllFlow()
     val historyVideos: Flow<List<HistoryVideo>> get() = historyVideoDao.getAllFlow()
     val downloadedVideos: Flow<List<DownloadedVideo>> get() = downloadedVideoDao.getAllFlow()

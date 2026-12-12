@@ -1,35 +1,50 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.LinearProgressIndicator
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.Text
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEdit
+import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.LinearProgressIndicator
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedContent
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.network.decodeHtml
+import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,11 +56,29 @@ fun SubscriptionsPage(
     val categories by youPipeViewModel.categoryNames.collectAsState()
     val fetchProgress by youPipeViewModel.fetchProgress.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var groupSheetOpen by remember { mutableStateOf(false) }
 
     // A plain scrolling list with no top bar: LazyListScaffold with no title draws none,
     // and owns the list insets the raw Scaffold + LazyColumn pair was deriving by hand.
+    //
+    // Black, like the feed, and the groups tile floats over it rather than sitting in the list:
+    // the groups are what this page is for, so naming one is reachable from anywhere in it.
     LazyListScaffold(
+        containerColor = Color.Black,
+        overlay = {
+            GroupsTile(
+                onAdd = { groupSheetOpen = true },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = Spacing.sm, start = Spacing.lg, end = Spacing.lg),
+            )
+        },
     ) {
+            // Room under the floating tile for the first row, and room for the tile itself once
+            // the list has scrolled.
+            item { Spacer(Modifier.height(56.dp)) }
             if (fetchProgress in 0f..1f) {
                 item {
                     ListItem(
@@ -57,17 +90,6 @@ fun SubscriptionsPage(
                             )
                         }
                     )
-                }
-            }
-            item {
-                ListItem(trailingContent = {
-                    IconButton({
-                        backStack.add(Route.CreateSubscriptionCategory(null))
-                    }) {
-                        IconAdd()
-                    }
-                }) {
-                    Text(stringResource(R.string.label_groups))
                 }
             }
             item {
@@ -114,5 +136,43 @@ fun SubscriptionsPage(
                     Text(it.name.decodeHtml())
                 }
             }
+    }
+
+    if (groupSheetOpen) {
+        CreateGroupSheet(
+            existingNames = categories,
+            onCreate = { name ->
+                groupSheetOpen = false
+                scope.launch { youPipeViewModel.replaceCategory(null, name, emptyList()) }
+            },
+            onDismiss = { groupSheetOpen = false },
+        )
+    }
+}
+
+/**
+ * The floating groups tile: the word on the left, the "+" on the right, in the Material You
+ * primary colour so it reads as the page's one action rather than as another row.
+ *
+ * A pill, floating over the list, centred at the top - the height of its own icon button, so it
+ * does not grow taller than the control inside it.
+ */
+@Composable
+private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(start = Spacing.lg, end = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.label_groups),
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        IconButton(onClick = onAdd) {
+            IconAdd(tint = MaterialTheme.colorScheme.onPrimary)
+        }
     }
 }

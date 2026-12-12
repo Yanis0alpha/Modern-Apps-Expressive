@@ -194,8 +194,10 @@ class YouPipeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Distinct subscription-category names, as listed by the Subscriptions screen. */
-    val categoryNames: StateFlow<List<String>> = repository.subscriptionCategories
-        .map { cats -> cats.map { it.category }.distinct() }
+    val categoryNames: StateFlow<List<String>> = combine(
+        repository.subscriptionCategories,
+        repository.subscriptionGroupNames,
+    ) { cats, groups -> (cats.map { it.category } + groups).distinct() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**

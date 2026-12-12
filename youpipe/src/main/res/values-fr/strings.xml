@@ -81,6 +81,7 @@
     <string name="label_restore_youpipe">Restaurer à partir de YouPipe</string>
     <string name="label_import_newpipe">Importer les abonnements NewPipe</string>
     <string name="action_reset_algorithm">Réinitialisation de l\'algorithme</string>
+    <string name="title_create_group">Créer un groupe</string>
     <string name="title_create_subscription_category">Créer une catégorie d\'abonnement</string>
     <string name="action_go_back">Retour</string>
     <string name="empty_recommendations">Regardez quelques vidéos pour obtenir des recommandations personnalisées</string>

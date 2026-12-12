@@ -104,6 +104,7 @@
     <string name="loading_recent_subscriptions">Loading recent subscriptions</string>
 
     <!-- Dialog title: create new subscription category. Verb phrase Title Case -->
+    <string name="title_create_group">Create a group</string>
     <string name="title_create_subscription_category">Create subscription category</string>
     <!-- Dialog title: update existing subscription category. Verb phrase -->
     <string name="title_update_subscription_category">Update subscription category</string>
