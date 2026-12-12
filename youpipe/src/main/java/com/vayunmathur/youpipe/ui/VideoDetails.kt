@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -39,14 +38,16 @@ import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
 
-/** The height the whole identity group shares, logo tile included. */
-private val IdentityHeight = 72.dp
-/** The logo tile: square, so it is as tall as the two pieces beside it together. */
-private val IdentityLogoSize = 72.dp
-private val IdentityAvatarSize = 44.dp
-/** The two right-hand pieces, seated in the logo's height with one seam between them. */
-private val IdentityTitleHeight = 44.dp
-private val IdentityBylineHeight = 26.dp
+/** The logo tile, and so the height the whole identity group shares. */
+private val IdentityLogoSize = 88.dp
+private val IdentityAvatarSize = 52.dp
+/**
+ * The two right-hand pieces, as weights of the logo's height rather than fixed heights: the title
+ * takes two lines' worth, the byline the rest, and however the text grows the pair still adds up
+ * to exactly the logo's tile.
+ */
+private const val IdentityTitleWeight = 56f
+private const val IdentityBylineWeight = 30f
 /** The group's corners: 24 on the outside, 4 on every edge that faces a neighbour. */
 private val IdentityCorner = 24.dp
 private val IdentitySeam = 4.dp
@@ -85,15 +86,19 @@ fun VideoDetails(
 ) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+            // Off the top edge of the video: the group hangs a little, so the logo's tile does
+            // not look welded to the picture above it.
+            modifier = Modifier.fillMaxWidth()
+                .padding(top = Spacing.md, bottom = Spacing.xs)
+                .padding(horizontal = Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(StackedTileGap),
         ) {
             ChannelLogoTile(state = state, onOpenChannel = actions::openChannel)
             Column(
-                modifier = Modifier.weight(1f).height(IdentityHeight),
+                modifier = Modifier.weight(1f).height(IdentityLogoSize),
                 verticalArrangement = Arrangement.spacedBy(StackedTileGap),
             ) {
-                IdentityTile(shape = TitleShape, height = IdentityTitleHeight) {
+                IdentityTile(shape = TitleShape, modifier = Modifier.weight(IdentityTitleWeight)) {
                     Text(
                         state.title,
                         style = MaterialTheme.typography.titleSmall,
@@ -106,7 +111,7 @@ fun VideoDetails(
                         },
                     )
                 }
-                IdentityTile(shape = BylineShape, height = IdentityBylineHeight) {
+                IdentityTile(shape = BylineShape, modifier = Modifier.weight(IdentityBylineWeight)) {
                     Text(
                         state.byline,
                         style = MaterialTheme.typography.bodySmall,
@@ -189,15 +194,18 @@ private fun ChannelLogoTile(state: VideoDetailUiState, onOpenChannel: () -> Unit
 @Composable
 private fun IdentityTile(
     shape: Shape,
-    height: Dp,
+    modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
         Box(
-            Modifier.fillMaxWidth()
-                .height(height)
+            Modifier.fillMaxSize()
                 .padding(start = Spacing.md, end = Spacing.sm)
-                .padding(vertical = 2.dp),
+                .padding(vertical = 4.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             content()
