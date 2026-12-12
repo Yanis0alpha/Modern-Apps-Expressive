@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,13 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconShare
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.MaterialShapes
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
@@ -49,6 +47,10 @@ private val IdentityAvatarSize = 52.dp
  */
 private const val IdentityTitleWeight = 56f
 private const val IdentityBylineWeight = 30f
+/** The action group under the identity tiles: three segments, or four while a download runs. */
+private const val IDLE_SLOTS = 3
+private const val DOWNLOADING_SLOTS = 4
+private val ActionTileHeight = 48.dp
 /** The group's corners: 24 on the outside, 4 on every edge that faces a neighbour. */
 private val IdentityCorner = 24.dp
 private val IdentitySeam = 4.dp
@@ -123,36 +125,84 @@ fun VideoDetails(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { actions.share() }) {
-                IconShare()
-            }
-            IconButton(onClick = { actions.addToPlaylist() }) {
-                IconSave()
-            }
-            val downloadProgress = state.downloadProgress
-            if (downloadProgress != null) {
-                LinearProgressIndicator(
-                    progress = { downloadProgress },
-                    modifier = Modifier.width(64.dp)
-                )
-                Text("${(downloadProgress * 100).toInt()}%")
-                IconButton(onClick = { actions.cancelDownload() }) {
+        VideoActionGroup(state = state, actions = actions)
+    }
+}
+
+/**
+ * Share, save and download as one connected group under the identity tiles - the same geometry
+ * again, so the row of buttons belongs to the block above it instead of floating beside it.
+ *
+ * A download in flight takes the group from three segments to four: the percentage sits in a
+ * segment of its own, where it can be read, and the cancel beside it.
+ */
+@Composable
+private fun VideoActionGroup(state: VideoDetailUiState, actions: VideoDetailActions) {
+    val downloadProgress = state.downloadProgress
+    val count = if (downloadProgress != null) DOWNLOADING_SLOTS else IDLE_SLOTS
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = Spacing.lg)
+            .padding(top = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(StackedTileGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ActionTile(shape = connectedSegmentShape(0, count), onClick = { actions.share() }) {
+            IconShare()
+        }
+        ActionTile(shape = connectedSegmentShape(1, count), onClick = { actions.addToPlaylist() }) {
+            IconSave()
+        }
+        when {
+            downloadProgress != null -> {
+                ActionTile(shape = connectedSegmentShape(2, count), onClick = null) {
+                    Text(
+                        "${(downloadProgress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                ActionTile(shape = connectedSegmentShape(3, count), onClick = { actions.cancelDownload() }) {
                     IconClose()
                 }
-            } else if (!state.downloaded) {
-                IconButton(onClick = { actions.openDownloadOptions() }) {
+            }
+            !state.downloaded -> {
+                ActionTile(shape = connectedSegmentShape(2, count), onClick = { actions.openDownloadOptions() }) {
                     IconDownload()
                 }
-            } else {
-                IconButton(onClick = { actions.deleteDownload() }) {
+            }
+            else -> {
+                ActionTile(shape = connectedSegmentShape(2, count), onClick = { actions.deleteDownload() }) {
                     IconDelete(tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
+    }
+}
+
+/**
+ * One segment of the action group: a square at the size of a touch target. Pass [onClick] for a
+ * button, or null for a segment that only shows something - the download's percentage.
+ */
+@Composable
+private fun ActionTile(
+    shape: Shape,
+    onClick: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val modifier = Modifier.height(ActionTileHeight).widthIn(min = ActionTileHeight)
+    val tone = MaterialTheme.colorScheme.surfaceContainerHighest
+    val body: @Composable () -> Unit = {
+        Box(
+            Modifier.fillMaxSize().padding(horizontal = Spacing.sm),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier, shape = shape, color = tone) { body() }
+    } else {
+        Surface(modifier = modifier, shape = shape, color = tone) { body() }
     }
 }
 
