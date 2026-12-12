@@ -1,10 +1,15 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.pager.HorizontalPager
@@ -14,11 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.SecondaryTabRow
-import com.vayunmathur.library.ui.Tab
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.VerticalDivider
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -113,16 +120,11 @@ internal fun DetailTabs(
     val coroutineScope = rememberCoroutineScope()
 
     Column(modifier) {
-        SecondaryTabRow(selectedTabIndex = pagerState.currentPage) {
-            tabLabels.forEachIndexed { index, labelRes ->
-                Tab(
-                    selected = pagerState.currentPage == index,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } }
-                ) {
-                    Text(stringResource(labelRes), modifier = Modifier.padding(16.dp))
-                }
-            }
-        }
+        DetailTabGroup(
+            labels = tabLabels,
+            selectedIndex = pagerState.currentPage,
+            onSelect = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+        )
 
         HorizontalPager(
             state = pagerState,
@@ -133,6 +135,63 @@ internal fun DetailTabs(
                 0 -> CommentsSection(state.comments)
                 1 -> RelatedVideosSection(state.relatedVideos, actions::openVideo)
                 else -> DescriptionSection(state.description)
+            }
+        }
+    }
+}
+
+/** The group's height: the size of a control, the same as an action segment. */
+private val TabTileHeight = 44.dp
+
+/**
+ * The three sections as one connected group of tiles, in the app's own geometry: 24 dp on the
+ * ends, 4 dp where two tiles meet, 2 dp between them.
+ *
+ * The selected tile is the one filled with the container colour; the others sit on the plain
+ * tone. It replaces the tab row with something you can press, and the pager underneath still
+ * swipes, so both gestures keep working.
+ */
+@Composable
+private fun DetailTabGroup(
+    labels: List<Int>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = Spacing.lg)
+            .padding(top = Spacing.sm, bottom = Spacing.xs)
+            .height(TabTileHeight),
+        horizontalArrangement = Arrangement.spacedBy(StackedTileGap),
+    ) {
+        labels.forEachIndexed { index, labelRes ->
+            val selected = selectedIndex == index
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                shape = connectedSegmentShape(index, labels.size),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(labelRes),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = Spacing.sm),
+                    )
+                }
             }
         }
     }
