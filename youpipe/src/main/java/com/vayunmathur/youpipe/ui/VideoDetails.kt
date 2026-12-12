@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -191,9 +192,11 @@ private fun ActionTile(
 ) {
     val modifier = Modifier.height(ActionTileHeight).widthIn(min = ActionTileHeight)
     val tone = MaterialTheme.colorScheme.surfaceContainerHighest
+    // Height only: the width follows the content and the 48 dp floor. Filling the size here
+    // would make each segment ask for the row's whole width and push the group off the screen.
     val body: @Composable () -> Unit = {
         Box(
-            Modifier.fillMaxSize().padding(horizontal = Spacing.sm),
+            Modifier.fillMaxHeight().padding(horizontal = Spacing.sm),
             contentAlignment = Alignment.Center,
         ) {
             content()
