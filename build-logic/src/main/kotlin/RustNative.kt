@@ -427,8 +427,12 @@ fun Project.rustNativeLib(
     val ndkBin = "$ndkRoot/toolchains/llvm/prebuilt/$hostTag/bin"
     val ndkSysroot = "$ndkRoot/toolchains/llvm/prebuilt/$hostTag/sysroot"
 
-    // arm64-v8a always; anything else is opt-in via extraAbis.
-    val rustAbis = (listOf(ABI_ARM64) + extraAbis).distinct().map { abiDir ->
+    // arm64-v8a always; anything else is opt-in via extraAbis. `-Pmodernapps.abis=…` narrows
+    // that set to what the build will actually package, so an armv7-only build does not pay for
+    // an arm64 cargo run whose .so nothing can load.
+    val supportedAbis = (listOf(ABI_ARM64) + extraAbis).distinct()
+    val onlyAbis = requestedAbis()
+    val rustAbis = (onlyAbis?.filter { it in supportedAbis } ?: supportedAbis).map { abiDir ->
         KNOWN_RUST_ABIS.firstOrNull { it.abiDir == abiDir }
             ?: error(
                 "rustNativeLib($crate): unknown ABI '$abiDir'. " +

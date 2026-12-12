@@ -192,6 +192,10 @@ val nativeAbis = extensions.create("nativeAbis", NativeAbisExtension::class.java
     armv7.convention(false)
 }
 
+// `-Pmodernapps.abis=…`, read here against the Project so the ABI set is settled before the
+// DSL is finalised. Null means "every ABI this app was set up for".
+val onlyAbis = requestedAbis()
+
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     // Only `dev` and `release` ship. AGP always creates a `debug` build type and
     // forbids removing it, so disable its variants instead — no debug variant means
@@ -206,7 +210,14 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
     // read once the app's own build file has been evaluated — reading nativeAbis.armv7
     // straight from the defaultConfig block below would always observe the convention.
     finalizeDsl { ext ->
-        if (nativeAbis.armv7.get()) {
+        if (onlyAbis != null) {
+            // `-Pmodernapps.abis=armv7`: package exactly those ABI directories, so a 32-bit
+            // build never carries a 64-bit .so it cannot load (see ABIS_PROPERTY).
+            ext.defaultConfig.ndk.abiFilters.clear()
+            ext.defaultConfig.ndk.abiFilters.addAll(onlyAbis)
+            ext.buildTypes.getByName("dev").ndk.abiFilters.clear()
+            ext.buildTypes.getByName("dev").ndk.abiFilters.addAll(onlyAbis)
+        } else if (nativeAbis.armv7.get()) {
             ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
             ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
         }

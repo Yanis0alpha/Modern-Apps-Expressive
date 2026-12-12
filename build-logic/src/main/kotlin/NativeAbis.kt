@@ -1,3 +1,4 @@
+import org.gradle.api.Project
 import org.gradle.api.provider.Property
 
 /** arm64-v8a: every phone/tablet target and the Apple-Silicon emulator. */
@@ -40,3 +41,34 @@ interface NativeAbisExtension {
      */
     val armv7: Property<Boolean>
 }
+
+/**
+ * `-Pmodernapps.abis=armv7` (or `arm64,armv7`): build for only the ABIs named here.
+ *
+ * A full build carries every ABI an app opted into, which for a 32-bit device means
+ * cross-compiling a 64-bit .so it can never load — the slowest part of a native build for
+ * nothing. Naming the ABIs narrows both sides of it: `abiFilters` packages only these
+ * directories, and `rustNativeLib` cross-compiles only these, so an armv7-only APK takes one
+ * cargo build instead of two. Unset means "every ABI this module was set up for", which is
+ * what every release build does.
+ */
+const val ABIS_PROPERTY = "modernapps.abis"
+
+/** Spelled-out ABI names, so `armv7`, `armeabi-v7a` and `armv7a` all mean the same thing. */
+private fun normalizeAbiToken(token: String): String = when (val name = token.trim().lowercase()) {
+    "armv7", "armv7a", "armeabi", "armeabi-v7a" -> ABI_ARMV7
+    "arm64", "arm64-v8a", "aarch64" -> ABI_ARM64
+    "x86_64", "x86-64", "emulator" -> ABI_X86_64
+    else -> name
+}
+
+/**
+ * The ABIs `-Pmodernapps.abis=…` asks for, or null when the build takes every one it was set
+ * up for. Read straight from providers so it stays configuration-cache safe.
+ */
+fun Project.requestedAbis(): List<String>? = providers.gradleProperty(ABIS_PROPERTY).orNull
+    ?.split(',')
+    ?.map(::normalizeAbiToken)
+    ?.filter { it.isNotEmpty() }
+    ?.distinct()
+    ?.takeIf { it.isNotEmpty() }
