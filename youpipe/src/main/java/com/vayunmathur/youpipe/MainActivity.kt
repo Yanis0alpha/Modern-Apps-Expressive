@@ -52,10 +52,13 @@ class MainActivity : MaActivity() {
         if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val videoID = intent.getStringExtra(Intent.EXTRA_TEXT)?.let { parseSharedVideoId(it) }
             if (videoID != null) {
-                return when (intent.component?.className) {
-                    "$packageName.ShareWatchLater" ->
+                // The aliases live in the manifest's package, which is the namespace - not the
+                // application id `packageName` reports - so they are matched by suffix.
+                val shareTarget = intent.component?.className.orEmpty()
+                return when {
+                    shareTarget.endsWith(".ShareWatchLater") ->
                         listOf(Route.Home, Route.VideoPage(videoID), Route.AddToWatchLater(videoID))
-                    "$packageName.SharePlaylist" ->
+                    shareTarget.endsWith(".SharePlaylist") ->
                         listOf(
                             Route.Home,
                             Route.VideoPage(videoID),

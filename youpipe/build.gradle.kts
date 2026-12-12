@@ -99,7 +99,12 @@ rustNativeTests {
 
 android {
     defaultConfig {
-        applicationId = "com.vayunmathur.youpipe"
+        // The id Android installs under, which is also what this fork is called on a phone. The
+        // namespace (and every Kotlin package) stays com.vayunmathur.youpipe: renaming those would
+        // touch every import and every generated class for no visible gain. The two therefore
+        // differ, so nothing may compare a component's class name against `packageName` - see
+        // MainActivity's share targets.
+        applicationId = "com.vayunmathur.veyro"
     }
 }
 
