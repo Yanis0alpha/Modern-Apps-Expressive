@@ -36,6 +36,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconLock
 import com.vayunmathur.library.ui.LoadingIndicator
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.sdk.cast.CastClient
