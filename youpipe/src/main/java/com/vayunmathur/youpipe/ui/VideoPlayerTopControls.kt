@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,8 +33,13 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.library.ui.R as UiR
-private fun Modifier.chipModifier(): Modifier =
-    background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).size(32.dp)
+private fun Modifier.chipModifier(shape: Shape): Modifier =
+    background(Color.Black.copy(alpha = 0.5f), shape).size(32.dp)
+
+/** The controls the row can show, so each one knows its place in the group. */
+private const val QUALITY_SLOTS = 1
+private const val TEMPO_SLOTS = 1
+private const val CAST_SLOTS = 1
 
 /**
  * The row of picker chips drawn top-right over the video: quality, audio language,
@@ -72,16 +77,27 @@ internal fun VideoPlayerTopControls(
     isCasting: Boolean,
     onCastClick: () -> Unit,
 ) {
+    // One connected group rather than a scatter of chips: the corners on the ends are round, the
+    // edges that face a neighbour are squared towards it, and 2 dp separates them - the same
+    // geometry the presets and the settings tiles wear.
+    val slots = QUALITY_SLOTS +
+        (if (hasAudio && languages.size > 1) 1 else 0) +
+        (if (subtitles.isNotEmpty()) 1 else 0) +
+        CAST_SLOTS +
+        (if (segments.isNotEmpty()) 1 else 0) +
+        TEMPO_SLOTS
+    var slot = 0
+
     Row(
         modifier = Modifier.padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
             Surface(
                 onClick = { onVideoMenuExpandedChange(true) },
                 color = Color.Black.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(4.dp)
+                shape = connectedSegmentShape(slot++, slots)
             ) {
                 Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Per user request: button shows only quality, codec only in dropdown
@@ -105,7 +121,7 @@ internal fun VideoPlayerTopControls(
                     Surface(
                         onClick = { onLanguageMenuExpandedChange(true) },
                         color = Color.Black.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(4.dp)
+                        shape = connectedSegmentShape(slot++, slots)
                     ) {
                         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             val displayLabel = languageEntries.find { it.first == language }?.second ?: language
@@ -130,7 +146,7 @@ internal fun VideoPlayerTopControls(
                 Surface(
                     onClick = { onCaptionMenuExpandedChange(true) },
                     color = Color.Black.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = connectedSegmentShape(slot++, slots)
                 ) {
                     Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(text = selectedSubtitle?.languageTag?.ifEmpty { stringResource(R.string.cc) } ?: stringResource(R.string.cc), color = Color.White, style = MaterialTheme.typography.labelMedium)
@@ -156,7 +172,7 @@ internal fun VideoPlayerTopControls(
         // it would work is an icon nobody discovers.
         IconButton(
             onClick = onCastClick,
-            modifier = Modifier.chipModifier()
+            modifier = Modifier.chipModifier(connectedSegmentShape(slot++, slots))
         ) {
             if (isCasting) {
                 IconCastConnected(tint = Color.White, modifier = Modifier.size(20.dp))
@@ -168,7 +184,7 @@ internal fun VideoPlayerTopControls(
         if (segments.isNotEmpty()) {
             IconButton(
                 onClick = { onChapterMenuVisibleChange(true) },
-                modifier = Modifier.chipModifier()
+                modifier = Modifier.chipModifier(connectedSegmentShape(slot++, slots))
             ) {
                 IconList(tint = Color.White, modifier = Modifier.size(20.dp))
             }
@@ -178,7 +194,7 @@ internal fun VideoPlayerTopControls(
             Surface(
                 onClick = { onSpeedMenuExpandedChange(true) },
                 color = Color.Black.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(4.dp)
+                shape = connectedSegmentShape(slot++, slots)
             ) {
                 Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(

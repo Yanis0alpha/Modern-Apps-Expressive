@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
@@ -33,6 +34,7 @@ import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconLock
+import com.vayunmathur.library.ui.LoadingIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
@@ -50,6 +52,11 @@ import kotlinx.coroutines.launch
  * Split from the former 779-line file (FileLength); behavior identical.
  */
 @OptIn(UnstableApi::class)
+/** The circle in the middle of the controls, what it holds, and what it holds once loaded. */
+private val CentreControlSize = 64.dp
+private val CentreIndicatorSize = 28.dp
+private val CentreButtonSize = 48.dp
+
 @Composable
 fun VideoPlayer(
     ypvm: YouPipeViewModel,
@@ -240,16 +247,33 @@ fun VideoPlayer(
                     },
                 )
 
-                controller?.let { player ->
-                    PlayPauseButton(
-                        player = player,
-                        modifier = Modifier.size(64.dp).align(Alignment.Center),
-                    )
-                }
-
-                if (isBuffering) {
-                    // Media-surface buffering affordance: overlay text, no spinner.
-                    Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+                // The centre control is a circle that says what the player is doing: while the
+                // stream is still arriving it holds the morph indicator, small, and the pause
+                // button only appears once there is a video to pause.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(CentreControlSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        modifier = Modifier.matchParentSize(),
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.45f),
+                    ) {}
+                    if (isBuffering) {
+                        LoadingIndicator(
+                            modifier = Modifier.size(CentreIndicatorSize),
+                            color = Color.White,
+                        )
+                    } else {
+                        controller?.let { player ->
+                            PlayPauseButton(
+                                player = player,
+                                modifier = Modifier.size(CentreButtonSize),
+                            )
+                        }
+                    }
                 }
                 VideoPlayerSeekRow(
                     currentPosition = currentPosition,
@@ -291,7 +315,7 @@ fun VideoPlayer(
                     },
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .background(Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                         .size(56.dp)
                 ) {
                     IconLock(tint = Color.White, modifier = Modifier.size(28.dp))
