@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -322,6 +323,9 @@ fun VideoPage(
             fullscreen = isFullscreen,
             titleSharedKey = "youpipe-video-title-$videoID",
             infoModifier = pageInfoModifier,
+            // The feed stays composed under this page, so the page itself must not paint over it
+            // while it folds.
+            containerColor = Color.Transparent,
         ) {
             videoData?.let { data ->
                 if (videoStreams.isNotEmpty()) {

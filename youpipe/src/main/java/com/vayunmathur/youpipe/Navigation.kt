@@ -16,6 +16,7 @@ import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.MiniPlayer
 import com.vayunmathur.youpipe.ui.VideoPage
+import com.vayunmathur.youpipe.ui.VideoPageReveal
 import com.vayunmathur.youpipe.ui.detailEntries
 import com.vayunmathur.youpipe.ui.dialogEntries
 import com.vayunmathur.youpipe.ui.navigationTabs
@@ -40,7 +41,6 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // the host renders. A dialog pushed over a video is a destination in its own right, so in
     // that case the video stays in the host's list and the dialog opens over it as it always did.
     val visibleStack = stack.dropLastWhile { it is Route.VideoPage }
-    val bottomBarVisible = stack.none { it is Route.VideoPage }
     // Route-backed tabs: selecting a tab resets the stack to that sibling
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
@@ -53,7 +53,11 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
             backStack = backStack,
             tabs = tabs,
             bottomBarPresentation = BottomBarPresentation.Floating,
-            bottomBarVisible = bottomBarVisible,
+            // The bar is not hidden while a video is open; it is pushed below the edge, and the
+            // video's own movement brings it back up. One drag, two things moving.
+            bottomBarFraction = {
+                if (videoRoute != null) 1f - VideoPageReveal.progress else 1f
+            },
         ) {
             MainNavigation(
                 backStack = backStack,

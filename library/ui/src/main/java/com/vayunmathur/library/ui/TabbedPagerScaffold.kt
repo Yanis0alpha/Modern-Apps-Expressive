@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
@@ -242,6 +243,14 @@ fun <T : NavKey> TabbedPagerScaffold(
      * to the page, so nothing is left holding a band for a bar that is not there.
      */
     bottomBarVisible: Boolean = true,
+    /**
+     * How much of the bar is on screen, when it is not simply there or not: 1 is fully shown, 0 is
+     * fully below the bottom edge. A page that opens over the tabs passes its own movement here,
+     * so the bar rises out of the edge as the page leaves instead of popping in afterwards.
+     *
+     * Read inside a layer, so a value that changes every frame does not recompose the host.
+     */
+    bottomBarFraction: () -> Float = { 1f },
     content: @Composable (T) -> Unit,
 ) {
     val current = backStack.last()
@@ -298,7 +307,11 @@ fun <T : NavKey> TabbedPagerScaffold(
                 // bar reserves a band of window that no page can scroll into, so a feed would
                 // stop dead above the pill rather than running behind it.
                 if (bottomBarVisible && !floatingBar) {
-                    Column(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { translationY = (1f - bottomBarFraction()) * size.height }
+                    ) {
                         leadingBottomBar()
                         RouteBottomNavBar(
                             tabs = tabs,
@@ -325,7 +338,12 @@ fun <T : NavKey> TabbedPagerScaffold(
                         .consumeWindowInsets(PaddingValues(bottom = bottom)),
                 ) { content(current) }
                 if (floatingBar && bottomBarVisible) {
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .graphicsLayer { translationY = (1f - bottomBarFraction()) * size.height }
+                    ) {
                         RouteBottomNavBar(
                             tabs = tabs,
                             current = current,

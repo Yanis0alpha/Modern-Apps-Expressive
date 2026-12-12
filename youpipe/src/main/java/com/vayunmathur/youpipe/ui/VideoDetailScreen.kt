@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,9 +61,15 @@ fun VideoDetailScreen(
      * belongs to the corner, the title and the comments do not.
      */
     infoModifier: Modifier = Modifier,
+    /**
+     * What the screen paints behind itself. The page that folds into a corner passes a transparent
+     * one, because the screen it was opened from is still composed underneath and has to show
+     * through as the page shrinks - the layers inside carry their own ground.
+     */
+    containerColor: Color = MaterialTheme.colorScheme.background,
     player: @Composable () -> Unit = {},
 ) {
-    AppScaffold(topBar = {}) { paddingValues ->
+    AppScaffold(topBar = {}, containerColor = containerColor) { paddingValues ->
         val modifier = if(fullscreen) Modifier.padding(top = paddingValues.calculateTopPadding(), bottom = paddingValues.calculateBottomPadding()) else Modifier.padding(paddingValues)
         Column(modifier) {
             if (state.loaded) {
