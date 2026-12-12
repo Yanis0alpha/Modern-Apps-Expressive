@@ -84,6 +84,9 @@ interface SearchActions {
      */
     fun submitSearch(): Boolean = false
 
+    /** The feed's pull at the top: fetch the recommendations again, keeping what is on screen. */
+    fun refresh() {}
+
     fun openVideo(videoID: Long) {}
     fun openChannel(channelID: String) {}
     fun notInterested(channelKey: String) {}

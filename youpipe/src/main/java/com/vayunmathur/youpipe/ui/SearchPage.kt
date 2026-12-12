@@ -122,6 +122,8 @@ fun SearchPage(
     val actions: SearchActions = object : SearchActions {
         override fun setSearchQuery(query: String) = youPipeViewModel.setSearchQuery(query)
 
+        override fun refresh() = youPipeViewModel.loadRecommendations()
+
         override fun submitSearch(): Boolean {
             val watchID = youPipeViewModel.resolveWatchUrl()
             if (watchID == null) {

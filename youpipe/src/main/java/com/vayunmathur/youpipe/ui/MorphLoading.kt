@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ContainedLoadingIndicator
 import com.vayunmathur.library.ui.MaterialTheme
@@ -32,11 +33,13 @@ private val LoadingSize = 64.dp
 @Composable
 internal fun MorphLoading(
     modifier: Modifier = Modifier,
+    /** Smaller where it stands in for a pull, rather than for a whole screen. */
+    size: Dp = LoadingSize,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     ContainedLoadingIndicator(
-        modifier = modifier.size(LoadingSize),
+        modifier = modifier.size(size),
         containerColor = containerColor,
         indicatorColor = indicatorColor,
     )

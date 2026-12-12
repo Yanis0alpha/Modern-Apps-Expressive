@@ -39,12 +39,18 @@ fun SearchScreen(
     /** The phone feed's scroll position, so the page can hide its chrome as it runs down. */
     listState: LazyListState = rememberLazyListState(),
 ) {
+    // Pulling at the very top refreshes in place: the rows on screen stay, the morph shows at
+    // the top, and the feed only shows the full-page indicator while it has nothing to show yet.
+    val refreshing = state.recommendationsLoading && state.recommendations.isNotEmpty()
     AppScaffold(
         // No bar of its own: with the top bar empty, Scaffold's own insets still keep the feed
         // clear of the status bar.
         topBar = {},
+        isRefreshing = refreshing,
+        onRefresh = actions::refresh,
+        refreshIndicator = { pull -> MorphPullIndicator(pull, isRefreshing = refreshing) },
     ) { paddingValues ->
-        if (state.recommendationsLoading) {
+        if (state.recommendationsLoading && state.recommendations.isEmpty()) {
             // The feed's first emission is on its way: the app's morphing indicator, centred,
             // rather than a word that could be mistaken for an empty feed.
             MorphLoadingPlaceholder(

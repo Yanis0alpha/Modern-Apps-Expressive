@@ -21,6 +21,9 @@ internal val MiniPlayerMaxSide = 280.dp
 /** How far down the corner has to be dragged before letting go closes it. */
 internal val MiniPlayerDismissDistance = 56.dp
 
+/** How far past the dismiss point the corner may be dragged down while the finger is still on it. */
+private const val MiniPlayerDragDownCap = 3f
+
 /**
  * What the corner is lifted by on the right-hand side so it does not sit on the search button,
  * which is pinned to the same corner: the button's own side, and a gap above it.
@@ -29,20 +32,20 @@ internal val MiniPlayerFabClearance = 56.dp + Spacing.lg
 
 /** What a finger is doing on the corner. Decided once - when the slop is crossed, or when the
  *  press is held - and kept for the rest of the gesture. */
-private enum class Mode { None, Move, Dismiss, Resize }
+private enum class Mode { None, Move, Resize }
 
 /**
  * Everything a finger can do to the corner, as one gesture.
  *
- * Four separate detectors would fight over the same drags - a resize that begins with a long press
- * is also a drag, and a sideways drag is also a drag downwards - so the mode is decided once, by
- * whatever the finger does first, and nothing else is consulted afterwards.
+ * Separate detectors would fight over the same drags - a resize that begins with a long press is
+ * also a drag, and that drag's direction is only read when it ends - so the mode is decided once,
+ * by whatever the finger does first, and nothing else is consulted afterwards.
  *
  * | finger | means |
  * | --- | --- |
  * | tap | show or hide the controls |
- * | sideways drag | move the window; it settles on the nearer edge when let go |
- * | downward drag | push it away; past [MiniPlayerDismissDistance] it closes |
+ * | drag | free: the window follows the finger in every direction, then settles on the nearer edge |
+ * | drag down, then let go | past [MiniPlayerDismissDistance] it closes instead of settling |
  * | long press, then drag | resize, away from the anchored corner or towards it |
  *
  * The state it moves is handed in rather than captured, so the gesture keeps working across
@@ -59,15 +62,19 @@ internal fun Modifier.cornerGestures(
     onRight: MutableState<Boolean>,
     widthPx: State<Float>,
     maxX: State<Float>,
+    /** The highest the window may be carried, as a negative translationY. */
+    minY: State<Float>,
     scope: CoroutineScope,
     onClose: () -> Unit,
 ): Modifier = pointerInput(gestureKey) {
-    // Settled on the nearer edge, and - on the right - lifted clear of the search button.
+    // Let go of anywhere and it flies to the nearer side edge - and, on the right, lifts clear of
+    // the search button - while whatever height the finger left it at unwinds.
     fun settle() {
         scope.launch {
             val right = offsetX.value > maxX.value / 2f
             onRight.value = right
             launch { liftY.animateTo(if (right) -MiniPlayerFabClearance.toPx() else 0f) }
+            launch { dragY.animateTo(0f) }
             offsetX.animateTo(if (right) maxX.value else 0f)
         }
     }
@@ -93,11 +100,10 @@ internal fun Modifier.cornerGestures(
             if (!change.pressed) {
                 when (mode) {
                     Mode.None -> controlsVisible.value = !controlsVisible.value
-                    Mode.Move -> settle()
-                    Mode.Dismiss -> if (dragY.value > dismissAt) {
+                    Mode.Move -> if (dragY.value > dismissAt) {
                         onClose()
                     } else {
-                        scope.launch { dragY.animateTo(0f) }
+                        settle()
                     }
                     Mode.Resize -> Unit
                 }
@@ -116,7 +122,9 @@ internal fun Modifier.cornerGestures(
                     resizeBaseScale = sizeScale.value
                     resizeGrowth = 0f
                 } else if (abs(dxTotal) > slop || abs(dyTotal) > slop) {
-                    mode = if (abs(dxTotal) > abs(dyTotal)) Mode.Move else Mode.Dismiss
+                    // Any direction is the same drag now: the window is free while the finger is
+                    // down, and the vertical part is only read again when it comes up.
+                    mode = Mode.Move
                 }
             }
             if (mode == Mode.None) continue
@@ -124,9 +132,12 @@ internal fun Modifier.cornerGestures(
             when (mode) {
                 Mode.Move -> scope.launch {
                     offsetX.snapTo((offsetX.value + dx).coerceIn(0f, maxX.value))
-                }
-                Mode.Dismiss -> scope.launch {
-                    dragY.snapTo((dragY.value + dy).coerceAtLeast(0f))
+                    dragY.snapTo(
+                        (dragY.value + dy).coerceIn(
+                            minY.value.coerceAtMost(0f),
+                            dismissAt * MiniPlayerDragDownCap,
+                        )
+                    )
                 }
                 else -> {
                     // Away from the anchored corner grows it: rightwards on the left-hand side,

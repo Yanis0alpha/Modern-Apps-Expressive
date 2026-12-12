@@ -36,6 +36,8 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.google.common.util.concurrent.MoreExecutors
+import com.vayunmathur.library.ui.BottomNavBarFloatingMargin
+import com.vayunmathur.library.ui.BottomNavBarHeight
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.Spacing
@@ -63,6 +65,10 @@ private const val ControlsMillis = 4_000L
  * a shape that has nothing to do with it.
  */
 private val MiniPlayerSide = 168.dp
+
+/** How far the window rests above the bottom edge, above the bar's band. */
+private val MiniPlayerBaseClearance =
+    BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg
 
 /** 16:9, until the player says otherwise. */
 private const val DefaultAspectRatio = 16f / 9f
@@ -196,7 +202,12 @@ fun MiniPlayer(
     // How far it can travel: the window is placed one margin in from the left, so the far side is
     // the width less both margins.
     val containerWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
+    val containerHeightPx = LocalWindowInfo.current.containerSize.height.toFloat()
     val maxX = (containerWidthPx - widthPx - 2 * marginPx).coerceAtLeast(0f)
+    // Free to be carried anywhere: it rests one clearance above the bottom edge, so the most it
+    // can climb is that clearance plus a margin less than the whole window.
+    val baseClearancePx = with(density) { MiniPlayerBaseClearance.toPx() }
+    val minY = -(containerHeightPx - height.toPx() - baseClearancePx - marginPx).coerceAtMost(0f)
 
     val offsetX = remember { Animatable(0f) }
     val liftY = remember { Animatable(0f) }
@@ -206,6 +217,7 @@ fun MiniPlayer(
 
     val widthPxState = rememberUpdatedState(widthPx)
     val maxXState = rememberUpdatedState(maxX)
+    val minYState = rememberUpdatedState(minY)
 
     // A wider window cannot stay further right than the edge allows.
     LaunchedEffect(maxX) {
@@ -233,7 +245,7 @@ fun MiniPlayer(
             }
             .clip(RoundedCornerShape(12.dp))
             .background(Color.Black)
-            // One gesture for the four things a finger can mean here; see cornerGestures.
+            // One gesture for the three things a finger can mean here; see cornerGestures.
             .cornerGestures(
                 gestureKey = videoID,
                 offsetX = offsetX,
@@ -244,6 +256,7 @@ fun MiniPlayer(
                 onRight = onRightState,
                 widthPx = widthPxState,
                 maxX = maxXState,
+                minY = minYState,
                 scope = scope,
                 onClose = { player.stop() },
             )

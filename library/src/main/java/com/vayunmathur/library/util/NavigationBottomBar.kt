@@ -148,6 +148,9 @@ val BottomNavBarFloatingMargin = 12.dp
 /** Shape of a [FloatingBottomNavBar] and of its selected item: a pill at any height. */
 private val FloatingBarShape = RoundedCornerShape(percent = 50)
 
+/** How far the floating pill is lifted off the window's bottom edge. */
+val FloatingBarBottomLift = 8.dp
+
 /**
  * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
  * from the window edges and lifted on a shadow instead of spanning the full width.
@@ -163,12 +166,16 @@ private val FloatingBarShape = RoundedCornerShape(percent = 50)
  * Items are [FloatingBottomNavBarItem]s, laid out as a row: a selected item grows into a pill
  * with its label **beside** its icon, not stacked under it.
  */
+
 @Composable
 fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Box(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            // Air under the pill: sitting straight on the window's edge reads as glued to it,
+            // and on gesture navigation the inset is barely there at all.
+            .padding(bottom = FloatingBarBottomLift)
             .padding(horizontal = BottomNavBarFloatingMargin)
             .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
             .clip(FloatingBarShape)

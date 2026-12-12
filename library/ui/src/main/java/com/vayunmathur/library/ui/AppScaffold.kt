@@ -1,9 +1,12 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.vayunmathur.library.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -215,6 +218,8 @@ fun AppScaffold(
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
+    /** What the pull draws, when the app's own indicator is not the default container. */
+    refreshIndicator: (@Composable (PullToRefreshState) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) = Scaffold(
     modifier = modifier,
@@ -229,6 +234,7 @@ fun AppScaffold(
         onRefresh = onRefresh,
         refreshEnabled = refreshEnabled,
         padding = padding,
+        indicator = refreshIndicator,
         content = content,
     )
 }
