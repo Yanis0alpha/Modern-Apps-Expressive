@@ -249,10 +249,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
             }
         }
         SavedFolderSheet(
-            title = when (folder) {
-                SavedFolder.Downloads -> stringResource(R.string.title_downloads)
-                SavedFolder.WatchLater -> stringResource(R.string.playlist_watch_later)
-            },
+            folder = folder,
             rows = rows,
             onOpenVideo = { videoID ->
                 openFolder = null
@@ -262,9 +259,6 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
         )
     }
 }
-
-/** Which of the library's two pinned folders a sheet is showing. */
-private enum class SavedFolder { WatchLater, Downloads }
 
 /** Room for the floating title pill above the first folder. */
 private val FoldersTopInset = 80.dp

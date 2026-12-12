@@ -123,6 +123,8 @@
     <string name="new_playlist">Nouvelle playlist</string>
     <string name="action_delete_playlist">Supprimer la playlist</string>
     <string name="playlist_empty">Aucune vidéo dans cette playlist pour le moment</string>
+    <string name="downloads_empty">Aucune vidéo téléchargée</string>
+    <string name="watch_later_empty">Aucune vidéo à regarder plus tard</string>
     <string name="adding_to_watch_later">Ajout à « À regarder plus tard »…</string>
     <plurals name="playlist_video_count">
         <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> vidéos</item>
