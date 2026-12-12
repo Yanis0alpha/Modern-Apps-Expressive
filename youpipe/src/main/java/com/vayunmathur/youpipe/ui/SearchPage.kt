@@ -157,10 +157,12 @@ fun SearchPage(
     val scope = rememberCoroutineScope()
     HideBarWhileScrollingDown(feedState)
 
-    // Back to the top: only once the feed is actually away from it, and only while the bar is
-    // out of the way - the button takes the place the bar left.
+    // Back to the top stays for as long as the feed is away from it - not just while the bar is
+    // hidden. Scrolling up brings the bar back before it brings the feed home, and the way up has
+    // to stay reachable for the whole of that: it leaves only at the very top, where it would do
+    // nothing.
     val atTop = feedState.firstVisibleItemIndex == 0 && feedState.firstVisibleItemScrollOffset == 0
-    val showBackToTop = FeedChrome.barHidden && !atTop
+    val showBackToTop = !atTop
     val appear = remember { Animatable(0f) }
     LaunchedEffect(showBackToTop) {
         appear.animateTo(if (showBackToTop) 1f else 0f, tween(durationMillis = 220))
