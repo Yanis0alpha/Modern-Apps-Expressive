@@ -75,7 +75,8 @@ fun SubscriptionsPage(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = Spacing.sm, horizontal = BottomNavBarFloatingMargin),
+                    .padding(top = Spacing.sm)
+                    .padding(horizontal = BottomNavBarFloatingMargin),
             )
         },
     ) {
