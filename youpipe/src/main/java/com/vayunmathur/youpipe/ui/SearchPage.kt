@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.vayunmathur.library.ui.FloatingActionButton
-import com.vayunmathur.library.ui.IconRepeat
+import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.Spacing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -147,7 +147,8 @@ fun SearchPage(
                     bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md,
                 ),
         ) {
-            IconRepeat()
+            // The magnifier: this is the way into the search sheet, not a refresh.
+            IconSearch()
         }
         if (searchSheetOpen) {
             SearchSheet(
