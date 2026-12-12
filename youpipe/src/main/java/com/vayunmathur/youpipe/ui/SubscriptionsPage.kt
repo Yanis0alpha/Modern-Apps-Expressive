@@ -2,8 +2,9 @@ package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,8 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.BottomNavBarFloatingMargin
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedContent
@@ -72,13 +75,13 @@ fun SubscriptionsPage(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = Spacing.sm, start = Spacing.lg, end = Spacing.lg),
+                    .padding(top = Spacing.sm, horizontal = BottomNavBarFloatingMargin),
             )
         },
     ) {
-            // Room under the floating tile for the first row, and room for the tile itself once
-            // the list has scrolled.
-            item { Spacer(Modifier.height(56.dp)) }
+            // Room under the floating bar for the first row: the bar is as tall as the
+            // navigation one, plus the gap it keeps from the top.
+            item { Spacer(Modifier.height(80.dp)) }
             if (fetchProgress in 0f..1f) {
                 item {
                     ListItem(
@@ -151,27 +154,34 @@ fun SubscriptionsPage(
 }
 
 /**
- * The floating groups tile: the word on the left, the "+" on the right, in the Material You
- * primary colour so it reads as the page's one action rather than as another row.
+ * The floating groups bar: the word at the far left, the "+" at the far right, in the Material
+ * You primary colour.
  *
- * A pill, floating over the list, centred at the top - the height of its own icon button, so it
- * does not grow taller than the control inside it.
+ * A band, not a pill that hugs its content - the same width, height, margins and round ends as
+ * the floating navigation bar it sits opposite, so the two read as the same kind of thing. The
+ * band itself is decoration and takes no touch: the word is a label, and only the "+" is a
+ * control.
  */
 @Composable
 private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    Box(
         modifier = modifier
+            .fillMaxWidth()
+            .height(BottomNavBarHeight)
             .clip(RoundedCornerShape(percent = 50))
             .background(MaterialTheme.colorScheme.primary)
             .padding(start = Spacing.lg, end = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.label_groups),
+            modifier = Modifier.align(Alignment.CenterStart),
             color = MaterialTheme.colorScheme.onPrimary,
             style = MaterialTheme.typography.titleMedium,
         )
-        IconButton(onClick = onAdd) {
+        IconButton(
+            onClick = onAdd,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
             IconAdd(tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
