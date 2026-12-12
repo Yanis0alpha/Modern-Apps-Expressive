@@ -131,6 +131,13 @@
         <item quantity="many"><xliff:g id="count" example="12">%1$d</xliff:g> vidéos</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> vidéos</item>
     </plurals>
+    <string name="about_title">À propos</string>
+    <string name="about_tagline">Une autre façon de regarder YouTube.</string>
+    <string name="about_version">Version</string>
+    <string name="about_source">Code source</string>
+    <string name="about_license">Licence</string>
+    <string name="about_license_value">GNU GPL v3</string>
+    <string name="about_footer">Veyro est un fork de YouPipe, publié sous la licence GNU GPL v3.</string>
     <string name="settings_general_content">Général et contenu</string>
     <string name="settings_sponsorblock">SponsorBlock</string>
     <string name="settings_data">Données et sauvegarde</string>

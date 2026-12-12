@@ -82,6 +82,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object ManageInterests: Route
 
+    /** Singleton holding the about page: the fork's own identity. */
+    @Serializable
+    data object About: Route
+
     /**
      * Clear-watch-history confirmation dialog (`DialogPage()`). The action
      * needs no arguments: the host clears the whole history and pops.

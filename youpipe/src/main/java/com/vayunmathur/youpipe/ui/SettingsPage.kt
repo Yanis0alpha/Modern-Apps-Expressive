@@ -1,17 +1,21 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -32,17 +36,25 @@ fun SettingsPage(
     val currentPreset = RecommendationPreset.entries.firstOrNull { it.name == recPrefs.preset }
     val presetSummary = currentPreset?.let { presetLabel(it) } ?: stringResource(R.string.preset_custom)
 
-    // Four entries, one connected stack, like every other list in the app.
-    val slots = 4
+    // Five entries, one connected stack, like every other list in the app.
+    val slots = 5
 
-    AppScaffold(
-        title = stringResource(UiR.string.settings),
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+    // On black with the name in a pill, like the library: the settings have no back arrow to host,
+    // and the tiles carry the page better against black than against the window's tone.
+    LazyListScaffold(
+        containerColor = Color.Black,
+        overlay = {
+            TitlePill(
+                stringResource(UiR.string.settings),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = Spacing.sm),
+            )
+        },
+    ) {
+        item(key = "title-inset") { Spacer(Modifier.height(TitlePillInset)) }
+        item(key = "settings-general") {
             SettingsTile(
                 shape = stackedTileShape(0, slots),
                 modifier = settingsTileSlot(0),
@@ -50,6 +62,8 @@ fun SettingsPage(
             ) {
                 SettingsTileText(stringResource(R.string.settings_general_content))
             }
+        }
+        item(key = "settings-sponsorblock") {
             SettingsTile(
                 shape = stackedTileShape(1, slots),
                 modifier = settingsTileSlot(1),
@@ -65,6 +79,8 @@ fun SettingsPage(
                     ),
                 )
             }
+        }
+        item(key = "settings-recommendations") {
             SettingsTile(
                 shape = stackedTileShape(2, slots),
                 modifier = settingsTileSlot(2),
@@ -75,12 +91,23 @@ fun SettingsPage(
                     presetSummary,
                 )
             }
+        }
+        item(key = "settings-data") {
             SettingsTile(
                 shape = stackedTileShape(3, slots),
                 modifier = settingsTileSlot(3),
                 onClick = { backStack.add(Route.SettingsData) },
             ) {
                 SettingsTileText(stringResource(R.string.settings_data))
+            }
+        }
+        item(key = "settings-about") {
+            SettingsTile(
+                shape = stackedTileShape(4, slots),
+                modifier = settingsTileSlot(4),
+                onClick = { backStack.add(Route.About) },
+            ) {
+                SettingsTileText(stringResource(R.string.about_title))
             }
         }
     }

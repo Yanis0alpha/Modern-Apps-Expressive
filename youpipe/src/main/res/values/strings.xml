@@ -271,6 +271,14 @@
     <!-- Settings hub row: SponsorBlock category. Brand name -->
     <string name="settings_sponsorblock">SponsorBlock</string>
     <!-- Settings hub row: data and backup category. Noun phrase with ampersand -->
+    <!-- The about page: the fork's own identity -->
+    <string name="about_title">About</string>
+    <string name="about_tagline">Another way to watch YouTube.</string>
+    <string name="about_version">Version</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">License</string>
+    <string name="about_license_value">GNU GPL v3</string>
+    <string name="about_footer">Veyro is a fork of YouPipe, released under the GNU GPL v3.</string>
     <string name="settings_data">Data &amp; Backup</string>
     <!-- Settings hub summary: how many SponsorBlock categories are blocked out of the total. %1$d = blocked count, %2$d = total -->
     <plurals name="settings_sponsorblock_summary">

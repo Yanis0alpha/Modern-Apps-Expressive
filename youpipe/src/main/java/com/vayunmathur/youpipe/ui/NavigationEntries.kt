@@ -108,4 +108,7 @@ internal fun EntryProviderScope<Route>.settingsEntries(
     entry<Route.ManageInterests> {
         ManageInterestsPage(backStack, ypvm)
     }
+    entry<Route.About> {
+        AboutPage(backStack)
+    }
 }

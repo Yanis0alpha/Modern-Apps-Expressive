@@ -1,11 +1,8 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.size
@@ -37,7 +34,6 @@ import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconList
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.LazyListScaffold
@@ -133,7 +129,8 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
         containerColor = Color.Black,
         state = listState,
         overlay = {
-            SavedPill(
+            TitlePill(
+                stringResource(UiR.string.saved),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -162,7 +159,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                         onClick = { openFolder = SavedFolder.WatchLater },
                         modifier = Modifier
                             .padding(horizontal = Spacing.md)
-                            .padding(top = FoldersTopInset),
+                            .padding(top = TitlePillInset),
                     )
                 }
             }
@@ -180,7 +177,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                     onClick = { openFolder = SavedFolder.Downloads },
                     modifier = Modifier
                         .padding(horizontal = Spacing.md)
-                        .padding(top = if (watchLater == null) FoldersTopInset else StackedTileGap),
+                        .padding(top = if (watchLater == null) TitlePillInset else StackedTileGap),
                 )
             }
 
@@ -258,26 +255,4 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
             onDismiss = { openFolder = null },
         )
     }
-}
-
-/** Room for the floating title pill above the first folder. */
-private val FoldersTopInset = 80.dp
-
-/**
- * "Saved" in a pill, floating centred at the top of the library.
- *
- * Decoration, like the subscriptions bar: it names the page and takes no touch. A pill rather
- * than a bar because there is nothing to put beside the word.
- */
-@Composable
-private fun SavedPill(modifier: Modifier = Modifier) {
-    Text(
-        stringResource(UiR.string.saved),
-        modifier = modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
-        style = MaterialTheme.typography.titleMedium,
-    )
 }
