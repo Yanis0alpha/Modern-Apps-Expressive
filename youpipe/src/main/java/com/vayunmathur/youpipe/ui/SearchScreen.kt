@@ -2,21 +2,18 @@ package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.Spacing
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.SearchActions
@@ -44,10 +41,11 @@ fun SearchScreen(
         topBar = {},
     ) { paddingValues ->
         if (state.recommendationsLoading) {
-            // No refresh in flight on this screen: progress text affordance.
-            Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Loading\u2026")
-            }
+            // The feed's first emission is on its way: the app's morphing indicator, centred,
+            // rather than a word that could be mistaken for an empty feed.
+            MorphLoadingPlaceholder(
+                Modifier.fillMaxSize().padding(paddingValues),
+            )
         } else if (state.recommendations.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.empty_recommendations),
