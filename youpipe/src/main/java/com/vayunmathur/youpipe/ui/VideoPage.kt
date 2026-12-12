@@ -238,7 +238,7 @@ fun VideoPage(
             PlaybackHandoff.handOff()
             backStack.pop()
         },
-    ) { playerModifier ->
+    ) { playerModifier, pageInfoModifier ->
         VideoDetailScreen(
             state = VideoDetailUiState(
                 loaded = videoData != null,
@@ -322,7 +322,7 @@ fun VideoPage(
             fullscreen = isFullscreen,
             titleSharedKey = "youpipe-video-title-$videoID",
             infoModifier = pageInfoModifier,
-        ) { playerModifier, pageInfoModifier ->
+        ) {
             videoData?.let { data ->
                 if (videoStreams.isNotEmpty()) {
                     Box(playerModifier) {
