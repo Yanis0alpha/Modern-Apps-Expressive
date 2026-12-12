@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,10 +29,12 @@ import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.MaterialShapes
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.toShape
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
@@ -172,7 +173,7 @@ private fun ChannelLogoTile(state: VideoDetailUiState, onOpenChannel: () -> Unit
             // it in a preview, where there is no network to load it from.
             Box(
                 Modifier.size(IdentityAvatarSize)
-                    .clip(CircleShape)
+                    .clip(MaterialShapes.Cookie9Sided.toShape())
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 if (state.authorThumbnailURL.isNotEmpty()) {
