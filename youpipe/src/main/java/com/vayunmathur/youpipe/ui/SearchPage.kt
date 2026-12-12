@@ -1,5 +1,24 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.IconArrowUpward
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -134,21 +153,61 @@ fun SearchPage(
     // The search sheet's entry point. Drawn over the feed rather than in a scaffold slot, so
     // the feed keeps scrolling behind both it and the navigation bar.
     var searchSheetOpen by remember { mutableStateOf(false) }
+    val feedState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    HideBarWhileScrollingDown(feedState)
+
+    // Back to the top: only once the feed is actually away from it, and only while the bar is
+    // out of the way - the button takes the place the bar left.
+    val atTop = feedState.firstVisibleItemIndex == 0 && feedState.firstVisibleItemScrollOffset == 0
+    val showBackToTop = FeedChrome.barHidden && !atTop
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(showBackToTop) {
+        appear.animateTo(if (showBackToTop) 1f else 0f, tween(durationMillis = 220))
+    }
+
     Box(Modifier.fillMaxSize()) {
-        SearchScreen(state = state, actions = actions)
-        FloatingActionButton(
-            onClick = { searchSheetOpen = true },
-            // Lifted clear of the floating pill, which is drawn over this page: the pill's
-            // own height, the margin it keeps from the window edge, and a gap above it.
+        SearchScreen(state = state, actions = actions, listState = feedState)
+        Column(
+            // Lifted clear of the floating pill, which is drawn over this page: the pill's own
+            // height, the margin it keeps from the window edge, and a gap above it - and lowered
+            // by exactly that band whenever the pill has gone, so the buttons follow it down.
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
                     end = Spacing.lg,
                     bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md,
-                ),
+                )
+                .offset {
+                    IntOffset(
+                        x = 0,
+                        y = ((1f - FeedChrome.barFraction) *
+                            (BottomNavBarHeight + BottomNavBarFloatingMargin).toPx()).roundToInt(),
+                    )
+                },
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            // The magnifier: this is the way into the search sheet, not a refresh.
-            IconSearch()
+            if (showBackToTop || appear.value > 0.01f) {
+                BackToTopButton(
+                    onClick = { scope.launch { feedState.animateScrollToItem(0) } },
+                    modifier = Modifier.graphicsLayer {
+                        // Rises out of the search button it sits on, rather than fading in place.
+                        val progress = appear.value
+                        alpha = progress
+                        val scale = 0.6f + 0.4f * progress
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = (1f - progress) * 40.dp.toPx()
+                    },
+                )
+            }
+            FloatingActionButton(
+                onClick = { searchSheetOpen = true },
+            ) {
+                // The magnifier: this is the way into the search sheet, not a refresh.
+                IconSearch()
+            }
         }
         if (searchSheetOpen) {
             SearchSheet(
@@ -156,6 +215,73 @@ fun SearchPage(
                 actions = actions,
                 onDismiss = { searchSheetOpen = false },
             )
+        }
+    }
+}
+
+/** The little button above the search one: smaller than a FAB, the size of a touch target. */
+private val BackToTopSize = 44.dp
+
+/** How far the feed must travel in one direction before the bar answers. */
+private const val BAR_SCROLL_THRESHOLD = 80f
+
+/**
+ * Reads the feed's scroll direction and publishes it to [FeedChrome].
+ *
+ * A direction, not a position: the bar hides once the feed has run down by
+ * [BAR_SCROLL_THRESHOLD] and comes back on the same distance upwards, so resting mid-list
+ * decides nothing and a jitter between two offsets decides nothing either. Back at the very top
+ * the bar is always shown.
+ */
+@Composable
+private fun HideBarWhileScrollingDown(state: LazyListState) {
+    LaunchedEffect(state) {
+        var previousIndex = state.firstVisibleItemIndex
+        var previousOffset = state.firstVisibleItemScrollOffset
+        var travelled = 0
+        snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                val atTop = index == 0 && offset == 0
+                val delta = if (index != previousIndex) {
+                    (index - previousIndex) * 1_000
+                } else {
+                    offset - previousOffset
+                }
+                previousIndex = index
+                previousOffset = offset
+                if (atTop) {
+                    travelled = 0
+                    FeedChrome.barHidden = false
+                    return@collect
+                }
+                travelled = if (travelled != 0 && (travelled > 0) == (delta > 0)) {
+                    travelled + delta
+                } else {
+                    delta
+                }
+                when {
+                    travelled > BAR_SCROLL_THRESHOLD -> FeedChrome.barHidden = true
+                    travelled < -BAR_SCROLL_THRESHOLD -> FeedChrome.barHidden = false
+                }
+            }
+    }
+}
+
+/**
+ * The way back up: a small button that appears above the search button once the feed has run
+ * away from its top, and that takes the place the navigation bar left.
+ */
+@Composable
+private fun BackToTopButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(BackToTopSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            IconArrowUpward(tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

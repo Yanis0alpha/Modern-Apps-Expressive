@@ -1,5 +1,14 @@
 package com.vayunmathur.youpipe
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.IntOffset
+import com.vayunmathur.youpipe.ui.FeedChrome
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,6 +50,24 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // the host renders. A dialog pushed over a video is a destination in its own right, so in
     // that case the video stays in the host's list and the dialog opens over it as it always did.
     val visibleStack = stack.dropLastWhile { it is Route.VideoPage }
+
+    // The bar follows the feed down and back up. One value for both: the fraction the bar is
+    // translated by, published so the corner player and the feed's buttons can descend into the
+    // space it leaves instead of hanging where it used to be.
+    val scrollBar = remember { Animatable(1f) }
+    LaunchedEffect(FeedChrome.barHidden) {
+        scrollBar.animateTo(
+            targetValue = if (FeedChrome.barHidden) 0f else 1f,
+            animationSpec = tween(durationMillis = 240),
+        )
+    }
+    val barFraction: () -> Float = {
+        val videoFraction = if (videoRoute != null) 1f - VideoPageReveal.progress else 1f
+        minOf(videoFraction, scrollBar.value)
+    }
+    LaunchedEffect(scrollBar, videoRoute) {
+        snapshotFlow { barFraction() }.collect { FeedChrome.barFraction = it }
+    }
     // Route-backed tabs: selecting a tab resets the stack to that sibling
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
@@ -55,9 +82,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
             bottomBarPresentation = BottomBarPresentation.Floating,
             // The bar is not hidden while a video is open; it is pushed below the edge, and the
             // video's own movement brings it back up. One drag, two things moving.
-            bottomBarFraction = {
-                if (videoRoute != null) 1f - VideoPageReveal.progress else 1f
-            },
+            bottomBarFraction = barFraction,
         ) {
             MainNavigation(
                 backStack = backStack,
@@ -85,7 +110,15 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
                 .padding(
                     start = Spacing.lg,
                     bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg,
-                ),
+                )
+                // Down into the band the bar leaves behind when it hides, and back up with it.
+                .offset {
+                    IntOffset(
+                        x = 0,
+                        y = ((1f - FeedChrome.barFraction) *
+                            (BottomNavBarHeight + BottomNavBarFloatingMargin).toPx()).roundToInt(),
+                    )
+                },
         )
     }
 }

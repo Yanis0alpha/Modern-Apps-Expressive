@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,6 +36,8 @@ import com.vayunmathur.youpipe.platform.SearchUiState
 fun SearchScreen(
     state: SearchUiState,
     actions: SearchActions,
+    /** The phone feed's scroll position, so the page can hide its chrome as it runs down. */
+    listState: LazyListState = rememberLazyListState(),
 ) {
     AppScaffold(
         // No bar of its own: with the top bar empty, Scaffold's own insets still keep the feed
@@ -73,6 +77,7 @@ fun SearchScreen(
             // Phone home: one video per row, full width, each one a card of two attached
             // segments ([VideoFeedCard]); expanded widths keep the adaptive FeedGrid above.
             LazyColumn(
+                state = listState,
                 // Black behind the cards so the card silhouette, the seam and the corner radii
                 // are legible while the feed layout is being judged; the card tones themselves
                 // stay the theme's dynamic ones.
