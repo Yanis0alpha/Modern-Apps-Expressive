@@ -17,9 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.util.BottomNavBarFloatingMargin
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+/**
+ * How far above the window's bottom edge the folded page comes to rest: the floating bar's band,
+ * so the corner lands where the small player sits rather than under the bar that is about to
+ * reappear.
+ */
+private val CornerClearance = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg
 
 /**
  * The video screen carried in and out as one movement: up out of the bottom edge as a rounded
@@ -105,9 +115,10 @@ internal fun MinimizableVideoPage(
                 scaleX = scale
                 scaleY = scale
                 // Down, and across to the left: at rest the scaled page sits in the corner the
-                // small player will appear in, so the two read as the same object.
+                // small player will appear in, so the two read as the same object - and it stops
+                // clear of the navigation bar, which comes back the moment the page is gone.
                 translationX = -(1f - progress) * size.width * 0.275f
-                translationY = (1f - progress) * size.height * 0.275f
+                translationY = (1f - progress) * (size.height * 0.275f - CornerClearance.toPx())
                 // Corners belong to the movement, not to the page at rest: once it is open the
                 // layer stops clipping, so the video surface inside it is composited the plain
                 // way rather than through a clipped layer.

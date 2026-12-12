@@ -466,6 +466,21 @@ fun <T : NavKey> MainNavigation(
     backStack: NavBackStack<T>,
     bottomBar: @Composable () -> Unit = {},
     containerColor: Color = Color.Unspecified,
+    /**
+     * What the destinations are rendered from, when it is not the whole [backStack].
+     *
+     * A screen that wants to stay visible under another one - a feed under the video opened from
+     * it, so the feed is already there while the video folds away - says so by leaving the
+     * covering route out of this list and drawing it in [overlay] instead. The back stack itself
+     * is untouched: back, restore and the routes above the overlay all still behave.
+     */
+    visibleBackStack: List<T> = backStack.backStack,
+    /**
+     * A screen drawn over the destinations, inside the same providers - shared transitions,
+     * result registry, host scaffold - but outside the navigation host, so the destination below
+     * it stays composed instead of being swapped out.
+     */
+    overlay: @Composable () -> Unit = {},
     entryProvider: EntryProviderScope<T>.() -> Unit,
 ) {
     val sceneStrategy: ListDetailSceneStrategy<T> = rememberListDetailSceneStrategy()
@@ -483,7 +498,7 @@ fun <T : NavKey> MainNavigation(
     // by asking the entry provider for the top destination and looking at its metadata only - the
     // entry's content lambda is never invoked, so this costs an allocation, not a composition.
     val topMotion = navMotionIn(
-        backStack.backStack.lastOrNull()?.let { key ->
+        visibleBackStack.lastOrNull()?.let { key ->
             EntryProviderScope(key).apply(entryProvider).result?.metadata
         }
     )
@@ -509,6 +524,8 @@ fun <T : NavKey> MainNavigation(
         multiPane = multiPane,
         topMotion = topMotion,
         backStack = backStack,
+        visibleBackStack = visibleBackStack,
+        overlay = overlay,
         sceneStrategy = sceneStrategy,
         transitions = transitions,
         entryProvider = entryProvider,
@@ -558,6 +575,8 @@ private fun <T : NavKey> NavHostChrome(
     multiPane: Boolean,
     topMotion: NavMotion,
     backStack: NavBackStack<T>,
+    visibleBackStack: List<T>,
+    overlay: @Composable () -> Unit,
     sceneStrategy: ListDetailSceneStrategy<T>,
     transitions: NavTransitions,
     entryProvider: EntryProviderScope<T>.() -> Unit,
@@ -588,24 +607,31 @@ private fun <T : NavKey> NavHostChrome(
                     LocalNavMotion provides topMotion,
                 ) {
                     Column(Modifier.fillMaxSize()) {
-                        NavDisplay(
-                            modifier = Modifier.weight(1f),
-                            sceneStrategies = listOf(DialogSceneStrategy(), sceneStrategy),
-                            // The destination decides: the motion is read off the entry the user is
-                            // arriving at when pushing, and off the one they are leaving when popping,
-                            // so a route animates the same way in both directions.
-                            transitionSpec = { transitions.push(targetState.navMotion()) },
-                            popTransitionSpec = { transitions.pop(initialState.navMotion()) },
-                            predictivePopTransitionSpec = { swipeEdge ->
-                                transitions.predictivePop(initialState.navMotion(), swipeEdge)
-                            },
-                            backStack = backStack.backStack,
-                            entryProvider = {
-                                EntryProviderScope(it).apply {
-                                    entryProvider()
-                                }.result!!
-                            }
-                        )
+                        // The host and whatever is drawn over it: an overlay is composed here,
+                        // over the destinations, rather than as a destination of its own, so the
+                        // screen under it is never disposed.
+                        Box(Modifier.weight(1f)) {
+                            NavDisplay(
+                                modifier = Modifier.fillMaxSize(),
+                                sceneStrategies = listOf(DialogSceneStrategy(), sceneStrategy),
+                                // The destination decides: the motion is read off the entry the
+                                // user is arriving at when pushing, and off the one they are
+                                // leaving when popping, so a route animates the same way in both
+                                // directions.
+                                transitionSpec = { transitions.push(targetState.navMotion()) },
+                                popTransitionSpec = { transitions.pop(initialState.navMotion()) },
+                                predictivePopTransitionSpec = { swipeEdge ->
+                                    transitions.predictivePop(initialState.navMotion(), swipeEdge)
+                                },
+                                backStack = visibleBackStack,
+                                entryProvider = {
+                                    EntryProviderScope(it).apply {
+                                        entryProvider()
+                                    }.result!!
+                                }
+                            )
+                            overlay()
+                        }
                         bottomBar()
                     }
                 }

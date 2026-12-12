@@ -15,6 +15,7 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.MiniPlayer
+import com.vayunmathur.youpipe.ui.VideoPage
 import com.vayunmathur.youpipe.ui.detailEntries
 import com.vayunmathur.youpipe.ui.dialogEntries
 import com.vayunmathur.youpipe.ui.navigationTabs
@@ -28,7 +29,18 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // A video owns the window: while one is open the tabs step aside, so the picture and the
     // player's controls have the whole of it rather than stopping above a bar that would only
     // be a way out of something the user is in the middle of watching.
-    val bottomBarVisible = backStack.last() !is Route.VideoPage
+    //
+    // It is drawn over the page it was opened from instead of in place of it. The feed stays
+    // composed underneath - the same feed, still scrolled where it was - which is what makes the
+    // video something you can watch folding back into a corner, rather than a screen that
+    // appears and disappears over a blank window.
+    val stack = backStack.backStack
+    val videoRoute = stack.lastOrNull() as? Route.VideoPage
+    // Every video at the top of the stack is drawn as the overlay; the page below them is what
+    // the host renders. A dialog pushed over a video is a destination in its own right, so in
+    // that case the video stays in the host's list and the dialog opens over it as it always did.
+    val visibleStack = stack.dropLastWhile { it is Route.VideoPage }
+    val bottomBarVisible = stack.none { it is Route.VideoPage }
     // Route-backed tabs: selecting a tab resets the stack to that sibling
     // (see TabbedPagerScaffold), and MainNavigation renders the top route —
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
@@ -43,7 +55,15 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
             bottomBarPresentation = BottomBarPresentation.Floating,
             bottomBarVisible = bottomBarVisible,
         ) {
-            MainNavigation(backStack) {
+            MainNavigation(
+                backStack = backStack,
+                visibleBackStack = visibleStack,
+                overlay = {
+                    if (videoRoute != null) {
+                        VideoPage(backStack = backStack, ypvm = ypvm, videoID = videoRoute.videoID)
+                    }
+                },
+            ) {
                 siblingEntries(backStack, ypvm)
                 detailEntries(backStack, ypvm)
                 settingsEntries(backStack, ypvm)
