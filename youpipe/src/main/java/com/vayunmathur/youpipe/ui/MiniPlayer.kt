@@ -36,11 +36,11 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.google.common.util.concurrent.MoreExecutors
-import com.vayunmathur.library.ui.BottomNavBarFloatingMargin
-import com.vayunmathur.library.ui.BottomNavBarHeight
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.util.BottomNavBarFloatingMargin
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackHandoff
