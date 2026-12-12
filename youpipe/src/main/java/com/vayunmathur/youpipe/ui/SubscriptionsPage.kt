@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.FilledIconButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconEdit
@@ -155,13 +156,14 @@ fun SubscriptionsPage(
 }
 
 /**
- * The floating groups bar: the word at the far left, the "+" at the far right, in the Material
- * You primary colour.
+ * The floating groups bar: a tile with a button in it.
  *
- * A band, not a pill that hugs its content - the same width, height, margins and round ends as
- * the floating navigation bar it sits opposite, so the two read as the same kind of thing. The
- * band itself is decoration and takes no touch: the word is a label, and only the "+" is a
- * control.
+ * The tile is the band - full width between the floating margins, the navigation bar's height and
+ * round ends, in the Material You container colour. It is decoration and takes no touch: the word
+ * sits at its far left, and nothing else about it responds.
+ *
+ * The one control is the button **in** the tile, at its far right: a filled icon button, which is
+ * what makes the difference between "the bar is a button" and "there is a button on the bar".
  */
 @Composable
 private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
@@ -170,20 +172,20 @@ private fun GroupsTile(onAdd: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(BottomNavBarHeight)
             .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.primary)
-            .padding(start = Spacing.lg, end = Spacing.xs),
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(start = Spacing.lg, end = Spacing.sm),
     ) {
         Text(
             stringResource(R.string.label_groups),
             modifier = Modifier.align(Alignment.CenterStart),
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             style = MaterialTheme.typography.titleMedium,
         )
-        IconButton(
+        FilledIconButton(
             onClick = onAdd,
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            IconAdd(tint = MaterialTheme.colorScheme.onPrimary)
+            IconAdd()
         }
     }
 }
