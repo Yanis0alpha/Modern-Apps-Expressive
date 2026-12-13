@@ -46,10 +46,11 @@ internal const val PillLift = 0.05f
  * exists for one gesture: press the selected pill and it comes off, travels along the bar under
  * the finger, and lands on whichever tab it is let go over.
  *
- * The pill is **behind** the icons and moves alone - the tabs never move because of it, which is
- * the whole point: what is being carried is the light, not the furniture. Free of the tab that
- * held it, the pill takes the size of a tab rather than the width of a name, and it never leaves
- * the bar: pressed against either end it stops and gives in width instead, the way a band does.
+ * The pill is **behind** the icons and moves alone: no icon ever travels with it, because what is
+ * being carried is the light, not the furniture. Free of the tab that held it, the pill takes the
+ * size of a tab rather than the width of a name, and it never leaves the bar - pressed against
+ * either end it stops and gives in width instead, the way a band does. The row is free to re-flow
+ * around it: that is what lets one name be open at a time without the bar growing.
  *
  * Items report their place and keep their own names; the bar runs the gesture and asks this where
  * the pill is and which tab it is over.
@@ -62,9 +63,6 @@ internal class FloatingBarState {
 
     /** What each item does when it is chosen, so a drag can choose one without a click. */
     internal val clicks = mutableMapOf<Any, () -> Unit>()
-
-    /** What each item is called, so the pill can say the name it is over. */
-    internal val names = mutableMapOf<Any, String>()
 
     /** True from the long press that lifts the pill until the finger is up. */
     var dragging by mutableStateOf(false)
@@ -121,8 +119,15 @@ internal class FloatingBarState {
     /** Whether [key] is the tab the pill is currently over, and so should light up. */
     internal fun isTarget(key: Any): Boolean = dragging && target == key
 
-    /** The name to show for the tab under the pill, while the pill is off the bar. */
-    internal fun captionName(): String? = if (dragging) target?.let { names[it] } else null
+    /**
+     * Whether [key] should open its name while the pill is off the bar.
+     *
+     * The tab the pill came from keeps its name shut: it is the one that gave the space. Every
+     * other tab the pill reaches opens its name in the row, in the room the first one freed, so
+     * the bar stays exactly as wide as it was and the reveal is something the row does rather
+     * than a caption bought in from outside.
+     */
+    internal fun isRevealed(key: Any): Boolean = dragging && target == key && key != grabbed
 
     /**
      * Where the pill is: the selected tab's own shape at rest, a tab-sized pod in the hand.
@@ -169,12 +174,28 @@ internal class FloatingBarState {
         finger = 0f
     }
 
-    /** The item under [x], or the nearest one when [x] sits between two. */
+    /**
+     * The item under [x], or the nearest one when [x] sits between two.
+     *
+     * Staying where it is takes a margin: names open and close as the pill passes, the row
+     * re-flows, and a tab that was nearest a moment ago is not necessarily nearest now. Without
+     * the margin the target would flicker between two tabs whose labels are trading places,
+     * opening and closing names the finger never asked for.
+     */
     private fun slotAt(x: Float): Any? {
         val entries = slots.entries.sortedBy { it.value.left }
         if (entries.isEmpty()) return null
-        entries.firstOrNull { x >= it.value.left && x <= it.value.right }?.let { return it.key }
-        return entries.minByOrNull { abs(it.value.centre - x) }?.key
+        val nearest = entries.firstOrNull { x >= it.value.left && x <= it.value.right }
+            ?: entries.minByOrNull { abs(it.value.centre - x) }
+            ?: return null
+        val held = entries.firstOrNull { it.key == target }
+        if (held == null || held.key == nearest.key) return nearest.key
+        val margin = held.value.height * 0.35f
+        return if (abs(nearest.value.centre - x) + margin < abs(held.value.centre - x)) {
+            nearest.key
+        } else {
+            held.key
+        }
     }
 }
 

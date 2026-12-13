@@ -1,7 +1,6 @@
 package com.vayunmathur.library.util
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -50,9 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -181,9 +178,6 @@ val FloatingBarBottomLift = 8.dp
 /** The shadow under a pill that is being carried: the bar's own, a little louder. */
 private val CarriedShadow = 10.dp
 
-/** The air between a carried pill and the name that rides above it. */
-private val NameGap = 6.dp
-
 /**
  * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
  * from the window edges and lifted on a shadow instead of spanning the full width.
@@ -197,10 +191,11 @@ private val NameGap = 6.dp
  * applied outside the pill ([WindowInsets.navigationBars] united with the keyboard).
  *
  * The pill is the bar's own layer, drawn **behind** its items: pressing the selected one lifts
- * it off, and it travels under the icons to whichever tab it is let go over, revealing that
- * tab's name as it goes. The icons never move - what is being carried is the light, not the
- * furniture - and the pill never leaves the bar: against either end it stops and stretches
- * rather than running off.
+ * it off, and it travels under the icons to whichever tab it is let go over. What is being
+ * carried is the light, not the furniture - no icon travels with it - but the row does make room
+ * as it goes: the tab it came from gives its name back, and each tab the pill reaches spends
+ * that room on its own name. The pill never leaves the bar either: against either end it stops
+ * and stretches rather than running off.
  */
 @Composable
 fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
@@ -312,14 +307,6 @@ fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable Row
                     content = content,
                 )
             }
-            // The name of the tab the pill is over, above the bar and following it: the names
-            // cannot open inside the row without moving the icons, and the icons are the thing
-            // that must not move.
-            PillName(
-                name = bar.captionName(),
-                centre = left + width / 2f,
-                visible = bar.dragging,
-            )
         }
     }
 }
@@ -352,7 +339,6 @@ fun FloatingBottomNavBarItem(
     if (bar != null) {
         SideEffect {
             bar.clicks[key] = onClick
-            if (label != null) bar.names[key] = label
             // Selection can change without the item changing size - an icon-only tab does not
             // grow a label - so the bar is told here as well as from the layout pass, or it would
             // refuse to pick up a pill it no longer believes is the selected one.
@@ -364,25 +350,26 @@ fun FloatingBottomNavBarItem(
             onDispose {
                 bar.slots.remove(key)
                 bar.clicks.remove(key)
-                bar.names.remove(key)
             }
         }
     }
-    // The tab the pill is over lights up while it is over it: the reveal that stands in for the
-    // name, in the one place a moving light can leave a mark without moving anything.
+    // The tab the pill is over lights up while it is over it, before its name has finished
+    // opening: the light arrives first, the word follows.
     val underPill = bar?.isTarget(key) == true
     val content by animateColorAsState(
         targetValue = if (selected || underPill) colors.onSecondaryContainer else colors.onSurfaceVariant,
         animationSpec = scheme.defaultEffectsSpec(),
     )
-    // The name leaves the bar the moment the pill is lifted - it would be one more thing moving
-    // with a light that is meant to pass under the icons - but its room stays, so nothing shifts
-    // while the finger is down. Put the pill down and the name comes back.
-    val labelAlpha by animateFloatAsState(
-        targetValue = if (bar?.dragging == true) 0f else 1f,
-        animationSpec = tween(durationMillis = 120),
-        label = "floating-bar-label-alpha",
-    )
+    // One name is open at a time, and it is the one the pill is on. The tab the pill came from
+    // gives its name back to the row the moment it is lifted - that space is what the next tab
+    // opens into - and every tab the pill reaches spends it on its own name, so the bar keeps its
+    // width while the names travel through it.
+    val revealed = bar?.isRevealed(key) == true
+    val labelShown = label != null && when {
+        bar == null -> selected
+        revealed -> true
+        else -> selected && !bar.dragging
+    }
     CompositionLocalProvider(LocalContentColor provides content) {
         Row(
             modifier = Modifier
@@ -414,70 +401,18 @@ fun FloatingBottomNavBarItem(
             // Clipped by the transition itself, so the label never spills out of the pill while
             // it is opening, and the gap in front of it opens with it.
             AnimatedVisibility(
-                visible = selected && label != null,
+                visible = labelShown,
                 enter = expandHorizontally(scheme.defaultSpatialSpec()) + fadeIn(scheme.defaultEffectsSpec()),
                 exit = shrinkHorizontally(scheme.defaultSpatialSpec()) + fadeOut(scheme.defaultEffectsSpec()),
             ) {
                 Text(
                     text = label.orEmpty(),
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .graphicsLayer { alpha = labelAlpha },
+                    modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-    }
-}
-
-/**
- * The name of the tab under the pill, floating just above the bar.
- *
- * It sits outside the bar's own surface - drawn above it, over whatever the page is - because a
- * name that opened inside the row would have to make room, and making room moves the icons the
- * whole gesture exists to keep still. It follows the pill's middle and swaps with a crossfade, so
- * crossing a tab reads as one name becoming another rather than as a cut.
- */
-@Composable
-private fun PillName(name: String?, centre: Float, visible: Boolean) {
-    var shown by remember { mutableStateOf("") }
-    LaunchedEffect(name) { if (!name.isNullOrEmpty()) shown = name }
-    val alpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 140),
-        label = "floating-bar-name-alpha",
-    )
-    if (alpha <= 0.01f || shown.isEmpty()) return
-    Surface(
-        modifier = Modifier
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(Constraints())
-                val span = constraints.maxWidth
-                // Height nought: the caption is above the bar, not part of it.
-                layout(span, 0) {
-                    val room = (span - placeable.width).coerceAtLeast(0)
-                    val x = (centre - placeable.width / 2f).roundToInt().coerceIn(0, room)
-                    placeable.place(x, -placeable.height - NameGap.roundToPx())
-                }
-            }
-            .graphicsLayer { this.alpha = alpha },
-        shape = FloatingBarShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 3.dp,
-    ) {
-        Crossfade(
-            targetState = shown,
-            animationSpec = tween(durationMillis = 120),
-            label = "floating-bar-name",
-        ) { value ->
-            Text(
-                text = value,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
         }
     }
 }
