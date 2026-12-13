@@ -1,8 +1,10 @@
 package com.vayunmathur.youpipe.ui
 
 import android.app.PictureInPictureParams
-import android.graphics.Rect
 import android.content.ComponentName
+import android.content.Context
+import android.graphics.Rect
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -140,13 +142,7 @@ internal fun VideoPlayerTransportObserver(
             }
             override fun onIsPlayingChanged(isPlayingNow: Boolean) {
                 CastPlayback.update { it.copy(playing = isPlayingNow) }
-                val activity = context.findActivity()
-                val sourceRect = Rect()
-                activity.window.decorView.getGlobalVisibleRect(sourceRect)
-                activity.setPictureInPictureParams(PictureInPictureParams.Builder().apply {
-                    setAutoEnterEnabled(isPlayingNow)
-                    if (!sourceRect.isEmpty) setSourceRectHint(sourceRect)
-                }.build())
+                context.findActivity().setPictureInPictureParams(pipParams(context, isPlayingNow))
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width == 0 || videoSize.height == 0) return
@@ -161,15 +157,26 @@ internal fun VideoPlayerTransportObserver(
         onDispose {
             player.removeListener(listener)
             CastPlayback.detachPlayer(player)
-            val activity = context.findActivity()
-            val sourceRect = Rect()
-            activity.window.decorView.getGlobalVisibleRect(sourceRect)
-            activity.setPictureInPictureParams(PictureInPictureParams.Builder().apply {
-                setAutoEnterEnabled(false)
-                if (!sourceRect.isEmpty) setSourceRectHint(sourceRect)
-            }.build())
+            context.findActivity().setPictureInPictureParams(pipParams(context, autoEnter = false))
         }
     }
+}
+
+/**
+ * The window's PiP params: the source-rect hint (API 26) always, auto-enter only where the
+ * platform has it (API 31).
+ *
+ * The guard is not decoration. `setAutoEnterEnabled` does not exist before Android 12, so an
+ * unguarded call is a [NoSuchMethodError] the moment playback starts - which is how this
+ * crashed on Android 9 the instant play was tapped, rather than merely losing auto-enter.
+ */
+private fun pipParams(context: Context, autoEnter: Boolean): PictureInPictureParams {
+    val sourceRect = Rect()
+    context.findActivity().window.decorView.getGlobalVisibleRect(sourceRect)
+    return PictureInPictureParams.Builder().apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(autoEnter)
+        if (!sourceRect.isEmpty) setSourceRectHint(sourceRect)
+    }.build()
 }
 
 /** The 300 ms poll loop: transport position, sponsor-block skips and periodic history writes. */
