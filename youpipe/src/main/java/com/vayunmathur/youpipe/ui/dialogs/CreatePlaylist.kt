@@ -10,16 +10,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -70,14 +66,6 @@ internal fun CreatePlaylistDialogContent(
     val trimmed = name.trim()
     val duplicate = trimmed.isNotEmpty() && trimmed in existingNames
     val canCreate = trimmed.isNotEmpty() && !duplicate
-    val focusRequester = remember { FocusRequester() }
-
-    // The sheet opens on the field: it is the only thing there is to fill in, so asking for the
-    // keyboard here saves the tap that would otherwise be the whole interaction.
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        focusRequester.requestFocus()
-    }
 
     SheetFrame(onDismiss = onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -100,9 +88,7 @@ internal fun CreatePlaylistDialogContent(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
+            modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.label_playlist_name)) },
             textStyle = MaterialTheme.typography.titleMedium,
             singleLine = true,
