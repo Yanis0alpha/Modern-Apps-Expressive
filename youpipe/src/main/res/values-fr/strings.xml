@@ -15,6 +15,8 @@
         <item quantity="other">%1$d vidéos</item>
     </plurals>
     <string name="label_videos">Vidéos</string>
+    <string name="history_empty_title">Rien de regardé pour l’instant</string>
+    <string name="history_empty_message">Les vidéos que tu regardes viendront se ranger ici.</string>
     <string name="recommendation_reason">Raison : <xliff:g id="reason" example="watched similar">%1$s</xliff:g></string>
     <string name="label_system_default">Paramètres par défaut du système</string>
     <string name="action_block_channel">Bloquer la chaîne</string>

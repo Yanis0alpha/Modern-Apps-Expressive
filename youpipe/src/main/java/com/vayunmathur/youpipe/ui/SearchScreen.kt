@@ -72,10 +72,20 @@ fun SearchScreen(
                 Modifier.fillMaxSize().padding(feedPad),
             )
         } else if (state.recommendations.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.empty_recommendations),
+            // An empty feed is when a refresh matters most, and a pull needs something scrollable
+            // to come from: the empty state is a one-item list filling the window rather than a
+            // fixed box, so the gesture still exists when there is nothing to show.
+            LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(feedPad),
-            )
+            ) {
+                item(key = "feed-empty") {
+                    EmptyState(
+                        title = stringResource(R.string.empty_recommendations),
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
+                }
+            }
         } else if (isExpandedWidth()) {
             FeedGrid(
                 rows = state.recommendations,

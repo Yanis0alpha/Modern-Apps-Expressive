@@ -14,6 +14,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
@@ -87,7 +88,14 @@ internal fun ScaffoldRefreshBox(
         // than as drawing something above it.
         Box(
             Modifier.graphicsLayer {
-                translationY = if (isRefreshing) 0f else state.distanceFraction * PullFollow.toPx()
+                val pull = if (isRefreshing) 0f else state.distanceFraction
+                translationY = pull * PullFollow.toPx()
+                // And it stretches as it is pulled: the page keeps its top edge and gives
+                // downward from there, so what is under the finger is the page itself being
+                // stretched rather than a gap opening above a page that stood still. The same
+                // fraction drives both, so they cannot disagree on the way back.
+                transformOrigin = TransformOrigin(0.5f, 0f)
+                scaleY = 1f + pull * PullStretch
             }
         ) {
             content(padding.withBottomBarClearance())
@@ -97,3 +105,6 @@ internal fun ScaffoldRefreshBox(
 
 /** How far the page itself travels at a full pull. */
 private val PullFollow = 48.dp
+
+/** How much of itself the page gains in height at a full pull: the elastic in the gesture. */
+private const val PullStretch = 0.06f

@@ -12,6 +12,9 @@
     </plurals>
     <!-- Channel page: heading of the channel's own uploads, below the rule. Noun, plural -->
     <string name="label_videos">Videos</string>
+    <!-- History page: empty state when nothing has been watched yet. Title then a line of help -->
+    <string name="history_empty_title">Nothing watched yet</string>
+    <string name="history_empty_message">The videos you watch will line up here.</string>
     <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed -->
     <string name="empty_recommendations">Watch some videos to get personalized recommendations</string>
     <!-- Search sheet, before the first query: prompts a first search. Imperative phrase -->

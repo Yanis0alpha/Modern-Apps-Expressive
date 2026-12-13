@@ -6,9 +6,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -28,8 +32,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.MaterialShapes
+import com.vayunmathur.library.ui.toShape
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
@@ -71,6 +83,15 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (history.isEmpty()) {
+                    item(key = "history-empty", span = { GridItemSpan(maxLineSpan) }) {
+                        HistoryEmptyState(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = Spacing.xxl),
+                        )
+                    }
+                }
                 items(history, key = { it.id }) { historyItem ->
                     HistoryGridCell(
                         backStack = backStack,
@@ -107,6 +128,15 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
             }
         },
     ) {
+        if (history.isEmpty()) {
+            item(key = "history-empty") {
+                HistoryEmptyState(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.xxl),
+                )
+            }
+        }
         items(history, key = { it.id }) { historyItem ->
                 val isSelected = historyItem.id in selectedIds
                 Box(Modifier.padding(horizontal = Spacing.md)) {
@@ -188,6 +218,53 @@ private fun HistoryGridCell(
             // No shared-element key here: several grids can be composed at once and one
             // key needs one origin (see VideoRow's titleSharedKey note).
             vertical = true,
+        )
+    }
+}
+
+/** How big the empty state's shape is, and the mark sitting inside it. */
+private val EmptyShapeSize = 128.dp
+private val EmptyMarkSize = 72.dp
+
+/**
+ * "Nothing in here yet": a Material shape holding the app's own mark, and what would fill it.
+ *
+ * The same two sentences the TV layout says, said with the picture a phone empty state can
+ * afford: the mark is the app itself, on one of the expressive shapes rather than in a grey
+ * circle, so an empty screen still looks like this app and not like a missing screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistoryEmptyState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(EmptyShapeSize)
+                .clip(MaterialShapes.Cookie12Sided.toShape())
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.veyro_mark),
+                contentDescription = null,
+                modifier = Modifier.size(EmptyMarkSize),
+            )
+        }
+        Text(
+            stringResource(R.string.history_empty_title),
+            modifier = Modifier.padding(top = Spacing.lg),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.history_empty_message),
+            modifier = Modifier.padding(top = Spacing.sm, start = Spacing.xxl, end = Spacing.xxl),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }
