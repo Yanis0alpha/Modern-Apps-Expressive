@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -16,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.TextButton
@@ -88,13 +88,13 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
         }
         return
     }
-    // The phone list is the feed's: the same cards, in one column, on black - a video already
+    // The phone list is the feed's: the same cards, in one column, on the page's own ground - a video already
     // watched is still a video with a picture, a title and its stats, and the feed is where that
     // shape was decided. The resume bar on the capture is what makes the difference: it says how
     // much of it there is behind you.
     val context = LocalContext.current
     LazyListScaffold(
-        containerColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.background,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         floatingActionButton = {
             if (inSelectionMode) {

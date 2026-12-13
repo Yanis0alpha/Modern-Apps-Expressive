@@ -3,11 +3,13 @@ package com.vayunmathur.youpipe
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
-import android.os.Build
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,6 +23,11 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModelFactory
 import com.vayunmathur.youpipe.platform.defaultBackStack
 import com.vayunmathur.youpipe.ui.DynamicColorKey
+import com.vayunmathur.youpipe.ui.LocalDarkTheme
+import com.vayunmathur.youpipe.ui.PaletteKey
+import com.vayunmathur.youpipe.ui.ThemeMode
+import com.vayunmathur.youpipe.ui.ThemeModeKey
+import com.vayunmathur.youpipe.ui.VeyroPalette
 import com.vayunmathur.youpipe.ui.VeyroTheme
 
 /** Main Activity: a ma activity implementation for main activity. */
@@ -41,32 +48,49 @@ class MainActivity : MaActivity() {
     }
 
     /**
-     * Veyro's palette, or wallpaper colours when the phone has them and the user asked for them:
-     * see [VeyroTheme] and the appearance page's switch. Read here rather than from the view
-     * model because the theme wraps everything the activity draws, the first frame included.
+     * Veyro's palette — the hue the appearance page chose, in the brightness it chose — or the
+     * wallpaper's colours when the phone has them and the user asked for them.
+     *
+     * Read here rather than from the view model because the theme wraps everything the activity
+     * draws, the first frame included: the store's synchronous read is the initial value, so the
+     * app never paints itself in one palette and then swaps to another.
      */
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
         val store = remember { DataStoreUtils.getInstance(this) }
         val dynamicColor by store.booleanFlow(DynamicColorKey, true)
             .collectAsState(initial = store.getBoolean(DynamicColorKey, true))
-        VeyroTheme(dynamicColor = dynamicColor, content = content)
-    }
+        val paletteID by store.stringFlow(PaletteKey)
+            .collectAsState(initial = store.getString(PaletteKey))
+        val themeModeID by store.stringFlow(ThemeModeKey)
+            .collectAsState(initial = store.getString(ThemeModeKey))
+        val dark = when (ThemeMode.from(themeModeID)) {
+            ThemeMode.Dark -> true
+            ThemeMode.Light -> false
+            ThemeMode.Auto -> isSystemInDarkTheme()
+        }
+        // Bar icons are window state, not composition: a light theme on a phone in dark mode would
+        // otherwise keep white icons over its paper pages and lose them.
+        LaunchedEffect(dark) { applyBarStyle(dark) }
 
-    /**
-     * The pre-Android-12 palette is dark whatever the system is set to, so those devices get
-     * dark scrims and light bar icons: otherwise the bars follow the *system's* light mode and
-     * come out white over a black app.
-     */
-    override fun applyEdgeToEdge() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            enableEdgeToEdge()
-        } else {
-            enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        CompositionLocalProvider(LocalDarkTheme provides dark) {
+            VeyroTheme(
+                dynamicColor = dynamicColor,
+                dark = dark,
+                palette = VeyroPalette.from(paletteID),
+                content = content,
             )
         }
+    }
+
+    /** Light icons over a dark app, dark icons over a light one; no scrim either way. */
+    private fun applyBarStyle(dark: Boolean) {
+        val style = if (dark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     @Composable

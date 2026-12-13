@@ -266,16 +266,27 @@
     <!-- Button: export current subscriptions to file. Verb phrase -->
     <string name="label_export_youpipe">Export Subscriptions</string>
 
-    <!-- Settings hub row: appearance category (palette and wallpaper colours). Noun -->
+    <!-- Settings hub row: appearance category (theme, palette, wallpaper colours). Noun -->
     <string name="settings_appearance">Appearance</string>
+    <!-- Appearance page section: dark, light or the system's choice. Noun -->
+    <string name="label_theme">Theme</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
     <!-- Appearance page section: where the colours come from. Noun -->
     <string name="label_colors">Colours</string>
-    <string name="label_veyro_palette">Veyro palette</string>
-    <string name="label_veyro_palette_description">Black ground with the mark’s purple, on every phone.</string>
     <string name="label_dynamic_color">Wallpaper colours</string>
     <string name="label_dynamic_color_description">Take the colours of the wallpaper (Material You)</string>
     <!-- Shown under the switch when the phone cannot do it. -->
     <string name="label_dynamic_color_unavailable">Needs Android 12 or later</string>
+    <!-- Shown under the palette rows while wallpaper colours are on. -->
+    <string name="label_palette_hint">Choosing a palette turns wallpaper colours off.</string>
+    <!-- Palette names: the hue the whole app is painted in. -->
+    <string name="palette_blue">Blue</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_red">Red</string>
+    <string name="palette_noir">Black</string>
+    <string name="palette_blanc">White</string>
     <!-- Settings hub row: general and content preferences category. Noun phrase with ampersand -->
     <string name="settings_general_content">General &amp; Content</string>
     <!-- Settings hub row: SponsorBlock category. Brand name -->

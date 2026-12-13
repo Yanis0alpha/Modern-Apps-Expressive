@@ -3,7 +3,6 @@ package com.vayunmathur.youpipe.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDownload
@@ -126,7 +126,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
     // corners and gaps turned down a column. Each opens as a sheet rather than as a page, so
     // looking into one does not leave the library.
     LazyListScaffold(
-        containerColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.background,
         state = listState,
         overlay = {
             TitlePill(

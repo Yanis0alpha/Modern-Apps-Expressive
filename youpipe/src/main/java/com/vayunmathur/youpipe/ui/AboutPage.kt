@@ -62,7 +62,7 @@ fun AboutPage(backStack: NavBackStack<Route>) {
     val context = LocalContext.current
 
     LazyListScaffold(
-        containerColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.background,
         overlay = {
             TitlePill(
                 stringResource(R.string.about_title),

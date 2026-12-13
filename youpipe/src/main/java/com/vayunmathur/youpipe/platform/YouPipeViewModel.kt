@@ -29,14 +29,18 @@ import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.Comment
 import com.vayunmathur.youpipe.ui.DynamicColorKey
 import com.vayunmathur.youpipe.ui.ItemInfo
-import com.vayunmathur.youpipe.ui.VideoChapter
+import com.vayunmathur.youpipe.ui.PaletteKey
 import com.vayunmathur.youpipe.ui.SubtitleTrack
+import com.vayunmathur.youpipe.ui.ThemeMode
+import com.vayunmathur.youpipe.ui.ThemeModeKey
+import com.vayunmathur.youpipe.ui.VeyroPalette
+import com.vayunmathur.youpipe.ui.VideoChapter
 import com.vayunmathur.youpipe.ui.VideoData
 import com.vayunmathur.youpipe.ui.VideoInfo
 import com.vayunmathur.youpipe.ui.VideoStream
 import com.vayunmathur.youpipe.ui.fromHTML
-import com.vayunmathur.youpipe.ui.getVideoCodecName
 import com.vayunmathur.youpipe.ui.getAudioCodecName
+import com.vayunmathur.youpipe.ui.getVideoCodecName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -514,6 +518,20 @@ class YouPipeViewModel(
         .booleanFlow(DynamicColorKey, true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    /** The hue the app wears when wallpaper colours are off; default is the violet it shipped in. */
+    val palette: StateFlow<VeyroPalette> = DataStoreUtils
+        .getInstance(application)
+        .stringFlow(PaletteKey)
+        .map { VeyroPalette.from(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VeyroPalette.Default)
+
+    /** Dark, light, or the system's own choice. */
+    val themeMode: StateFlow<ThemeMode> = DataStoreUtils
+        .getInstance(application)
+        .stringFlow(ThemeModeKey)
+        .map { ThemeMode.from(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.Default)
+
     /** Preferred language for YouTube-sourced content (titles, comments, etc.). Empty = system default. */
     val youtubeLanguage: StateFlow<String> = DataStoreUtils
         .getInstance(application)
@@ -599,6 +617,18 @@ class YouPipeViewModel(
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch {
             DataStoreUtils.getInstance(getApplication()).setBoolean(DynamicColorKey, enabled)
+        }
+    }
+
+    fun setPalette(palette: VeyroPalette) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setString(PaletteKey, palette.id)
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setString(ThemeModeKey, mode.name)
         }
     }
 

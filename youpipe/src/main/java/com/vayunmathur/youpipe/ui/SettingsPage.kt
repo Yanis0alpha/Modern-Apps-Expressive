@@ -11,11 +11,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.IconBackup
 import com.vayunmathur.library.ui.IconBrush
 import com.vayunmathur.library.ui.IconInfo
@@ -50,10 +50,11 @@ fun SettingsPage(
     // Six entries, one connected stack, like every other list in the app.
     val slots = 6
 
-    // On black with the name in a pill, like the library: the settings have no back arrow to host,
-    // and the tiles carry the page better against black than against the window's tone.
+    // On the page's ground with the name in a pill, like the library: the settings have no back
+    // arrow to host, and the tiles carry the page better against its own tone than against the
+    // window's.
     LazyListScaffold(
-        containerColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.background,
         overlay = {
             TitlePill(
                 stringResource(UiR.string.settings),

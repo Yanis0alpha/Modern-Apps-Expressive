@@ -11,10 +11,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.youpipe.R
@@ -84,10 +84,11 @@ fun SearchScreen(
             // segments ([VideoFeedCard]); expanded widths keep the adaptive FeedGrid above.
             LazyColumn(
                 state = listState,
-                // Black behind the cards so the card silhouette, the seam and the corner radii
-                // are legible while the feed layout is being judged; the card tones themselves
-                // stay the theme's dynamic ones.
-                modifier = Modifier.fillMaxSize().background(Color.Black).padding(paddingValues),
+                // The page's own ground behind the cards, so the card silhouette, the seam and
+                // the corner radii stay legible in either brightness.
+                modifier = Modifier.fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(paddingValues),
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
