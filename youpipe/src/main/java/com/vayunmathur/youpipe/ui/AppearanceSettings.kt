@@ -12,6 +12,9 @@ internal const val PaletteKey = "palette"
 /** Dark, light, or whatever the system is doing: see [ThemeMode]. */
 internal const val ThemeModeKey = "theme_mode"
 
+/** How a page answers a pull-to-refresh: see [com.vayunmathur.library.ui.RefreshMode]. */
+internal const val RefreshModeKey = "refresh_mode"
+
 /**
  * Dark, light, or the system's own choice.
  *

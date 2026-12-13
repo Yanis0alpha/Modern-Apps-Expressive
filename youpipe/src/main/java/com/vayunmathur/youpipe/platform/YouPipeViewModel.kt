@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.vayunmathur.library.ui.RefreshMode
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HOME
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
@@ -30,6 +31,7 @@ import com.vayunmathur.youpipe.ui.Comment
 import com.vayunmathur.youpipe.ui.DynamicColorKey
 import com.vayunmathur.youpipe.ui.ItemInfo
 import com.vayunmathur.youpipe.ui.PaletteKey
+import com.vayunmathur.youpipe.ui.RefreshModeKey
 import com.vayunmathur.youpipe.ui.SubtitleTrack
 import com.vayunmathur.youpipe.ui.ThemeMode
 import com.vayunmathur.youpipe.ui.ThemeModeKey
@@ -532,6 +534,20 @@ class YouPipeViewModel(
         .map { ThemeMode.from(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.Default)
 
+    /**
+     * What a pull-to-refresh does to the page: follow it down, or stretch it in place.
+     *
+     * A preference because it is a matter of what the eye trusts: some people want the page to
+     * move so the gesture has something to grab, others want the video at the top to stay exactly
+     * where it was while they pull. Read by the theme at the root, so it reaches every scaffold
+     * without a page having to be told.
+     */
+    val refreshMode: StateFlow<RefreshMode> = DataStoreUtils
+        .getInstance(application)
+        .stringFlow(RefreshModeKey)
+        .map { RefreshMode.from(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RefreshMode.Default)
+
     /** Preferred language for YouTube-sourced content (titles, comments, etc.). Empty = system default. */
     val youtubeLanguage: StateFlow<String> = DataStoreUtils
         .getInstance(application)
@@ -629,6 +645,12 @@ class YouPipeViewModel(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             DataStoreUtils.getInstance(getApplication()).setString(ThemeModeKey, mode.name)
+        }
+    }
+
+    fun setRefreshMode(mode: RefreshMode) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setString(RefreshModeKey, mode.id)
         }
     }
 

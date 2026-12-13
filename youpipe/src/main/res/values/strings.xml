@@ -393,4 +393,9 @@
     <string name="tv_action_go_to_channel">Go to channel</string>
     <string name="tv_action_details">Details</string>
     <string name="tv_search_hint">Search for videos and channels, or paste a YouTube link</string>
+    <string name="label_refresh">Pull to refresh</string>
+    <string name="refresh_mode_follow">Follows</string>
+    <string name="refresh_mode_elastic">Stretches</string>
+    <string name="refresh_mode_follow_description">Pulling takes the whole page down with your finger, and it settles back when you let go.</string>
+    <string name="refresh_mode_elastic_description">The page keeps its top edge and stretches from it, then springs back with a bounce.</string>
 </resources>

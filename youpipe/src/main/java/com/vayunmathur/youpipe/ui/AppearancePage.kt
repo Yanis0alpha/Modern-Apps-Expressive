@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.RefreshMode
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SettingsSection
@@ -67,6 +68,7 @@ fun AppearancePage(
     val dynamicColor by ypvm.dynamicColor.collectAsState()
     val palette by ypvm.palette.collectAsState()
     val themeMode by ypvm.themeMode.collectAsState()
+    val refreshMode by ypvm.refreshMode.collectAsState()
 
     // Material You is Android 12 and up. Below it there is nothing to extract, which is exactly
     // the case the greyed-out switch is for.
@@ -145,6 +147,26 @@ fun AppearancePage(
                     )
                 }
             }
+            SettingsSection(title = stringResource(R.string.label_refresh)) {
+                RefreshModeTile(
+                    selected = refreshMode,
+                    onSelect = { ypvm.setRefreshMode(it) },
+                    shape = stackedTileShape(0, 1),
+                    modifier = settingsTileSlot(0),
+                )
+                // What the chosen mode actually does, in one line: the two names alone say
+                // nothing about which way a page moves.
+                Text(
+                    stringResource(refreshMode.descriptionRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = Spacing.sm,
+                    ),
+                )
+            }
         }
     }
 }
@@ -182,6 +204,63 @@ private fun ThemeModeTile(
                         shape = SegmentedButtonDefaults.itemShape(
                             index = index,
                             count = ThemeMode.entries.size,
+                        ),
+                    ) {
+                        Text(stringResource(mode.labelRes))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The name each mode wears as a segment. */
+private val RefreshMode.labelRes: Int
+    get() = when (this) {
+        RefreshMode.Follow -> R.string.refresh_mode_follow
+        RefreshMode.Elastic -> R.string.refresh_mode_elastic
+    }
+
+/** The one line under the control that says what the chosen mode does. */
+private val RefreshMode.descriptionRes: Int
+    get() = when (this) {
+        RefreshMode.Follow -> R.string.refresh_mode_follow_description
+        RefreshMode.Elastic -> R.string.refresh_mode_elastic_description
+    }
+
+/**
+ * The refresh tile: the two ways a page can answer a pull, as one segmented control.
+ *
+ * Same shape as the theme tile and for the same reason - the section already says "refresh", so
+ * the tile is the choice itself, full width, because two labels beside a heading do not fit a
+ * phone in portrait.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshModeTile(
+    selected: RefreshMode,
+    onSelect: (RefreshMode) -> Unit,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.md),
+        ) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                RefreshMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = mode == selected,
+                        onClick = { onSelect(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = RefreshMode.entries.size,
                         ),
                     ) {
                         Text(stringResource(mode.labelRes))

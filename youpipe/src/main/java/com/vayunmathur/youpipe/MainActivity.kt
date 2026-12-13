@@ -13,7 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.vayunmathur.library.ui.LocalRefreshMode
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.ui.RefreshMode
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.youpipe.data.SubscriptionRepository
@@ -25,6 +27,7 @@ import com.vayunmathur.youpipe.platform.defaultBackStack
 import com.vayunmathur.youpipe.ui.DynamicColorKey
 import com.vayunmathur.youpipe.ui.LocalDarkTheme
 import com.vayunmathur.youpipe.ui.PaletteKey
+import com.vayunmathur.youpipe.ui.RefreshModeKey
 import com.vayunmathur.youpipe.ui.ThemeMode
 import com.vayunmathur.youpipe.ui.ThemeModeKey
 import com.vayunmathur.youpipe.ui.VeyroPalette
@@ -64,6 +67,8 @@ class MainActivity : MaActivity() {
             .collectAsState(initial = store.getString(PaletteKey))
         val themeModeID by store.stringFlow(ThemeModeKey)
             .collectAsState(initial = store.getString(ThemeModeKey))
+        val refreshModeID by store.stringFlow(RefreshModeKey)
+            .collectAsState(initial = store.getString(RefreshModeKey))
         val dark = when (ThemeMode.from(themeModeID)) {
             ThemeMode.Dark -> true
             ThemeMode.Light -> false
@@ -73,7 +78,12 @@ class MainActivity : MaActivity() {
         // otherwise keep white icons over its paper pages and lose them.
         LaunchedEffect(dark) { applyBarStyle(dark) }
 
-        CompositionLocalProvider(LocalDarkTheme provides dark) {
+        // The pull's mode lives here rather than in each page: it is how this app answers a
+        // finger, and every scaffold in it should answer the same way.
+        CompositionLocalProvider(
+            LocalDarkTheme provides dark,
+            LocalRefreshMode provides RefreshMode.from(refreshModeID),
+        ) {
             VeyroTheme(
                 dynamicColor = dynamicColor,
                 dark = dark,

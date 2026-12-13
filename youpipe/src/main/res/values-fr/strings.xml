@@ -176,4 +176,9 @@
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>×</string>
     <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g> %%</string>
     <string name="playback_unhook_pitch">Dissocier la hauteur (peut entraîner des distorsions)</string>
+    <string name="label_refresh">Actualisation</string>
+    <string name="refresh_mode_follow">Suit</string>
+    <string name="refresh_mode_elastic">S’étire</string>
+    <string name="refresh_mode_follow_description">Le geste emmène toute la page vers le bas avec le doigt, et elle se remet en place quand tu lâches.</string>
+    <string name="refresh_mode_elastic_description">La page garde son bord haut et s’étire en dessous, puis revient d’un ressort.</string>
 </resources>
