@@ -1,6 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -109,10 +108,8 @@ fun SearchScreen(
             // segments ([VideoFeedCard]); expanded widths keep the adaptive FeedGrid above.
             LazyColumn(
                 state = listState,
-                // The page's own ground behind the cards, so the card silhouette, the seam and
-                // the corner radii stay legible in either brightness.
+                // The ground belongs to the scaffold, so the app's shapes show through here too.
                 modifier = Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
                     .padding(feedPad),
                 contentPadding = PaddingValues(
                     start = Spacing.md,

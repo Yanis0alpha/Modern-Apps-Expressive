@@ -1,6 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -117,11 +116,9 @@ fun ChannelPage(
         } else {
             val context = LocalContext.current
             LazyColumn(
-                // The page's own ground behind the cards, so the silhouette, the seam and the
-                // corners stay legible in either brightness - the feed draws itself the same way.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                // The ground is the scaffold's, and the scaffold's ground is the app's shapes:
+                // a page that painted over them would be the one page without them.
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = paddingValues,
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {

@@ -17,6 +17,7 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.youpipe.ui.StackedTileGap
 import com.vayunmathur.youpipe.ui.stackedTileShape
+import com.vayunmathur.youpipe.ui.tileGroupGive
 
 /** How tall one action is: a thumb's target, not a menu row's. */
 private val ActionHeight = 56.dp
@@ -63,7 +64,7 @@ internal fun OverflowSheet(
                     onDismiss()
                     action()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(Modifier.tileGroupGive()),
                 shape = stackedTileShape(index, actions.size),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {

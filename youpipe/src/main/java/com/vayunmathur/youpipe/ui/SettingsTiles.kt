@@ -87,7 +87,9 @@ internal fun SettingsTile(
             content = content,
         )
     }
-    val surfaceModifier = modifier.fillMaxWidth()
+    // A settings stack is a connected group like any other: held, its tile widens and the rest of
+    // the page's tiles give way, which is what makes the stack read as one control.
+    val surfaceModifier = modifier.fillMaxWidth().then(Modifier.tileGroupGive())
     val tone = MaterialTheme.colorScheme.surfaceContainerHighest
     // A turned-off switch greys its own thumb but not the words beside it; dimming the content
     // colour is what makes the whole row read as unavailable rather than as off.

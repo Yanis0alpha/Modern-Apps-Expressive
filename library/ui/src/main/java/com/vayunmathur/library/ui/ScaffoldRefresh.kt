@@ -127,7 +127,13 @@ internal fun ScaffoldRefreshBox(
                 }
             }
         ) {
-            content(padding.withBottomBarClearance())
+            // The app's ground first, then the page on it: a backdrop is behind what the screen
+            // draws, never on top of it, and it is drawn inside the scaffold so a page that
+            // paints its own ground covers it entirely rather than being half-decorated.
+            Box(Modifier.fillMaxSize()) {
+                LocalPageBackdrop.current?.invoke()
+                content(padding.withBottomBarClearance())
+            }
         }
     }
 }

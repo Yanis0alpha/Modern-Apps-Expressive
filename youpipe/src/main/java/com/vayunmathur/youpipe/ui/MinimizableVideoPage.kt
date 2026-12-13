@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.LocalBottomBarClearance
+import com.vayunmathur.library.ui.LocalPageBackdrop
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.BottomNavBarFloatingMargin
@@ -230,7 +231,12 @@ internal fun MinimizableVideoPage(
         // The floating bar is drawn over the page it hides behind, so while the video owns the
         // window it reserves nothing: a page that padded for a bar that is not there would leave
         // a strip of its own ground at the bottom, which is exactly what the band was.
-        CompositionLocalProvider(LocalBottomBarClearance provides 0.dp) {
+        CompositionLocalProvider(
+            LocalBottomBarClearance provides 0.dp,
+            // The video screen is a picture, not a page: no shapes behind it, on either side of
+            // the fold.
+            LocalPageBackdrop provides null,
+        ) {
             content(playerModifier, infoModifier)
         }
     }

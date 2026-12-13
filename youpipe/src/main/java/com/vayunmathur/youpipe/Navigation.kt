@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.BottomBarPresentation
 import com.vayunmathur.library.ui.LocalBottomBarClearance
+import com.vayunmathur.library.ui.LocalPageBackdrop
+import com.vayunmathur.youpipe.ui.ShapesBackdrop
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -93,7 +95,15 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     } else {
         BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md
     }
-    CompositionLocalProvider(LocalBottomBarClearance provides bottomBarClearance) {
+    // One instance for the life of the tree: a fresh lambda at every recomposition would tell
+    // every page on screen that its ground had changed.
+    val pageBackdrop: @Composable () -> Unit = remember { { ShapesBackdrop() } }
+    CompositionLocalProvider(
+        LocalBottomBarClearance provides bottomBarClearance,
+        // Every page is laid on the same few shapes: one ground for the app, drawn by the
+        // scaffolds themselves so it sits under each page's content and scrolls with nothing.
+        LocalPageBackdrop provides pageBackdrop,
+    ) {
         Box(Modifier.fillMaxSize()) {
             TabbedPagerScaffold(
                 backStack = backStack,

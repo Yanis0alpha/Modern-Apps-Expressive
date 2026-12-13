@@ -80,7 +80,9 @@ internal fun StackedTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        // The group answers a press: this tile widens, its neighbours draw in, and all of it comes
+        // back when the finger lifts.
+        modifier = modifier.fillMaxWidth().then(Modifier.tileGroupGive()),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
