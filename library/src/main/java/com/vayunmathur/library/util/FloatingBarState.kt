@@ -87,7 +87,9 @@ internal class FloatingBarState {
         val held = slots.entries.firstOrNull { it.value.selected } ?: return false
         if (at < held.value.left || at > held.value.right) return false
         grabbed = held.key
-        finger = held.value.centre
+        // On the icon, not on the middle of the tab: the pill is about to shrink from a name-wide
+        // shape to an icon-wide one, and it has to do that around the thing it is picking up.
+        finger = held.value.left + held.value.height / 2f
         target = held.key
         dragging = true
         return true
