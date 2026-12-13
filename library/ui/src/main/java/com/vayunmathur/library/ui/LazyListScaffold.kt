@@ -147,7 +147,10 @@ fun LazyListScaffold(
                 start = pad.calculateStartPadding(dir) + horizontalPadding + extra,
                 end = pad.calculateEndPadding(dir) + horizontalPadding + extra,
                 top = pad.calculateTopPadding(),
-                bottom = pad.calculateBottomPadding(),
+                // A floating navigation bar is drawn over the page, so the list clears it here
+                // rather than stopping short of it: rows still scroll behind the pill, and the
+                // last one can be brought out from under it.
+                bottom = pad.calculateBottomPadding() + LocalBottomBarClearance.current,
             ),
             verticalArrangement = verticalArrangement,
             content = content,

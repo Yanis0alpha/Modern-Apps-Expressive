@@ -11,9 +11,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.LocalBottomBarClearance
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -50,22 +53,32 @@ fun SearchScreen(
         onRefresh = actions::refresh,
         refreshIndicator = { pull -> MorphPullIndicator(pull, isRefreshing = refreshing) },
     ) { paddingValues ->
+        // The feed is the one page that runs under the pill: it keeps the whole window, and
+        // clears the bar in its list instead, so cards still pass behind it while it is there
+        // and the last one can be brought out from under it.
+        val direction = LocalLayoutDirection.current
+        val feedPad = PaddingValues(
+            start = paddingValues.calculateStartPadding(direction),
+            top = paddingValues.calculateTopPadding(),
+            end = paddingValues.calculateEndPadding(direction),
+            bottom = 0.dp,
+        )
         if (state.recommendationsLoading && state.recommendations.isEmpty()) {
             // The feed's first emission is on its way: the app's morphing indicator, centred,
             // rather than a word that could be mistaken for an empty feed.
             MorphLoadingPlaceholder(
-                Modifier.fillMaxSize().padding(paddingValues),
+                Modifier.fillMaxSize().padding(feedPad),
             )
         } else if (state.recommendations.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.empty_recommendations),
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                modifier = Modifier.fillMaxSize().padding(feedPad),
             )
         } else if (isExpandedWidth()) {
             FeedGrid(
                 rows = state.recommendations,
                 key = { it.videoID },
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                modifier = Modifier.fillMaxSize().padding(feedPad),
             ) { row ->
                 FeedVideoRow(
                     row = row,
@@ -88,8 +101,13 @@ fun SearchScreen(
                 // the corner radii stay legible in either brightness.
                 modifier = Modifier.fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
+                    .padding(feedPad),
+                contentPadding = PaddingValues(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.sm,
+                    bottom = Spacing.sm + LocalBottomBarClearance.current,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
                 items(state.recommendations, key = { it.videoID }) { row ->

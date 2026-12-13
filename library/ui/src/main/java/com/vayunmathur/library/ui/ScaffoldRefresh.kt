@@ -90,7 +90,7 @@ internal fun ScaffoldRefreshBox(
                 translationY = if (isRefreshing) 0f else state.distanceFraction * PullFollow.toPx()
             }
         ) {
-            content(padding)
+            content(padding.withBottomBarClearance())
         }
     }
 }

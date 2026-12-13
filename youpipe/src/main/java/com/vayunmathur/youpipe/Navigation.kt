@@ -4,10 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.youpipe.ui.FeedChrome
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -17,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.BottomBarPresentation
+import com.vayunmathur.library.ui.LocalBottomBarClearance
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.BottomNavBarFloatingMargin
 import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.library.util.MainNavigation
@@ -80,52 +84,64 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // a tab with SiblingPage() crossfade, or a detail/settings sub-route
     // pushed over it with no tab selected.
     //
-    // Floating: the pill inset from the window edges and lifted over the page, so the feed
-    // runs behind it instead of stopping at a band of window no page can reach.
-    Box(Modifier.fillMaxSize()) {
-        TabbedPagerScaffold(
-            backStack = backStack,
-            tabs = tabs,
-            bottomBarPresentation = BottomBarPresentation.Floating,
-            // The bar is not hidden while a video is open; it is pushed below the edge, and the
-            // video's own movement brings it back up. One drag, two things moving.
-            bottomBarFraction = barFraction,
-        ) {
-            MainNavigation(
+    // The pill is drawn over whatever page is on top, so every scaffold under it is told what to
+    // leave at the bottom: pages that scroll clear the bar with padding, and their last row comes
+    // out from under it instead of being buried. Expanded widths have a rail, not a pill, so they
+    // leave nothing.
+    val bottomBarClearance = if (isExpandedWidth()) {
+        0.dp
+    } else {
+        BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md
+    }
+    CompositionLocalProvider(LocalBottomBarClearance provides bottomBarClearance) {
+        Box(Modifier.fillMaxSize()) {
+            TabbedPagerScaffold(
                 backStack = backStack,
-                visibleBackStack = visibleStack,
-                overlay = {
-                    if (videoRoute != null) {
-                        VideoPage(backStack = backStack, ypvm = ypvm, videoID = videoRoute.videoID)
-                    }
-                },
+                tabs = tabs,
+                // Floating: the pill is inset from the window edges and lifted over the page, so
+                // the feed runs behind it instead of stopping at a band of window no page can
+                // reach.
+                bottomBarPresentation = BottomBarPresentation.Floating,
+                // The bar is not hidden while a video is open; it is pushed below the edge, and the
+                // video's own movement brings it back up. One drag, two things moving.
+                bottomBarFraction = barFraction,
             ) {
-                siblingEntries(backStack, ypvm)
-                detailEntries(backStack, ypvm)
-                settingsEntries(backStack, ypvm)
-                dialogEntries(backStack, ypvm)
+                MainNavigation(
+                    backStack = backStack,
+                    visibleBackStack = visibleStack,
+                    overlay = {
+                        if (videoRoute != null) {
+                            VideoPage(backStack = backStack, ypvm = ypvm, videoID = videoRoute.videoID)
+                        }
+                    },
+                ) {
+                    siblingEntries(backStack, ypvm)
+                    detailEntries(backStack, ypvm)
+                    settingsEntries(backStack, ypvm)
+                    dialogEntries(backStack, ypvm)
+                }
             }
-        }
-        // The video in the corner: over every tab, under nothing, and always composed so its
-        // controller is already attached when the full screen folds away. It draws nothing until
-        // there is a video to draw.
-        MiniPlayer(
-            backStack = backStack,
-            ypvm = ypvm,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(
-                    start = Spacing.lg,
-                    bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg,
-                )
-                // Down into the band the bar leaves behind when it hides, and back up with it.
-                .offset {
-                    IntOffset(
-                        x = 0,
-                        y = ((1f - FeedChrome.barFraction) *
-                            (BottomNavBarHeight + BottomNavBarFloatingMargin).toPx()).roundToInt(),
+            // The video in the corner: over every tab, under nothing, and always composed so its
+            // controller is already attached when the full screen folds away. It draws nothing until
+            // there is a video to draw.
+            MiniPlayer(
+                backStack = backStack,
+                ypvm = ypvm,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(
+                        start = Spacing.lg,
+                        bottom = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg,
                     )
-                },
-        )
+                    // Down into the band the bar leaves behind when it hides, and back up with it.
+                    .offset {
+                        IntOffset(
+                            x = 0,
+                            y = ((1f - FeedChrome.barFraction) *
+                                (BottomNavBarHeight + BottomNavBarFloatingMargin).toPx()).roundToInt(),
+                        )
+                    },
+            )
+        }
     }
 }
