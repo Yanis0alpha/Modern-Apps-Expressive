@@ -29,8 +29,13 @@ fun SponsorBlockSettingsPage(
     val sponsorBlockCategories by ypvm.sponsorBlockCategories.collectAsState()
 
     AppScaffold(
-        title = stringResource(R.string.settings_sponsorblock),
-        backStack = backStack,
+        // No band: the way back and the page's name float over it, each in a pill.
+        topBar = {
+            TopPillBar(
+                start = { BackPill(backStack) },
+                centre = { TitlePill(stringResource(R.string.settings_sponsorblock)) },
+            )
+        },
     ) { padding ->
         Column(
             Modifier

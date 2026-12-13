@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
@@ -35,5 +36,8 @@ internal fun TitlePill(text: String, modifier: Modifier = Modifier) {
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         color = MaterialTheme.colorScheme.onPrimaryContainer,
         style = MaterialTheme.typography.titleMedium,
+        // A pill names the page; it does not grow one. A long name shortens instead.
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }

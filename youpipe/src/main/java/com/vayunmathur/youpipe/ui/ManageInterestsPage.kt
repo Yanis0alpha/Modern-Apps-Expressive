@@ -52,8 +52,13 @@ fun ManageInterestsPage(
     val mutedKeywords = keywordPrefs.filter { it.muted }.map { it.keyword }
 
     AppScaffold(
-        title = stringResource(R.string.title_manage_interests),
-        backStack = backStack,
+        // No band: the way back and the page's name float over it, each in a pill.
+        topBar = {
+            TopPillBar(
+                start = { BackPill(backStack) },
+                centre = { TitlePill(stringResource(R.string.title_manage_interests)) },
+            )
+        },
     ) { paddingValues ->
         LazyColumn(Modifier.padding(paddingValues)) {
             item { SectionHeader(stringResource(R.string.label_your_channels)) }

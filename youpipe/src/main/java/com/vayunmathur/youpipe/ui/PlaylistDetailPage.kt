@@ -32,11 +32,9 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDragHandle
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ReorderableItem
@@ -119,38 +117,52 @@ fun PlaylistDetailPage(
         }
     }
 
+    // What the end of the bar does, when it has anything to do: delete the selection while
+    // selecting, delete the playlist otherwise - unless this is Watch later, which cannot go.
+    val onDelete: (() -> Unit)? = when {
+        isSelectionMode -> {
+            {
+                localData.filter { it.id in selectedIds }
+                    .forEach { youPipeViewModel.playlistOps.removeFromPlaylist(it) }
+                selectedIds.clear()
+            }
+        }
+        !mandatory -> {
+            {
+                playlist?.let { youPipeViewModel.playlistOps.deletePlaylist(it) }
+                backStack.pop()
+            }
+        }
+        else -> null
+    }
+
     AppScaffold(
-        title = {
-            if (isSelectionMode) {
-                Text(stringResource(R.string.selected_count, selectedIds.size))
-            } else {
-                Text(title, modifier = Modifier.sharedText("youpipe-playlist-name-$playlistId"))
-            }
-        },
-        navigationIcon = {
-            if (isSelectionMode) {
-                IconButton(onClick = { selectedIds.clear() }) { IconClose() }
-            } else {
-                IconNavigation(backStack)
-            }
-        },
-        actions = {
-            if (isSelectionMode) {
-                IconButton(onClick = {
-                    localData.filter { it.id in selectedIds }
-                        .forEach { youPipeViewModel.playlistOps.removeFromPlaylist(it) }
-                    selectedIds.clear()
-                }) {
-                    IconDelete()
-                }
-            } else if (!mandatory) {
-                IconButton(onClick = {
-                    playlist?.let { youPipeViewModel.playlistOps.deletePlaylist(it) }
-                    backStack.pop()
-                }) {
-                    IconDelete()
-                }
-            }
+        // No band: the page's own controls, floating over it.
+        topBar = {
+            TopPillBar(
+                start = {
+                    if (isSelectionMode) {
+                        PillIconButton(onClick = { selectedIds.clear() }) { IconClose() }
+                    } else {
+                        BackPill(backStack)
+                    }
+                },
+                centre = if (isSelectionMode) {
+                    { TitlePill(stringResource(R.string.selected_count, selectedIds.size)) }
+                } else {
+                    {
+                        TitlePill(
+                            title,
+                            modifier = Modifier.sharedText("youpipe-playlist-name-$playlistId"),
+                        )
+                    }
+                },
+                end = if (onDelete != null) {
+                    { PillIconButton(onClick = onDelete) { IconDelete() } }
+                } else {
+                    null
+                },
+            )
         },
     ) { paddingValues ->
         if (localData.isEmpty()) {

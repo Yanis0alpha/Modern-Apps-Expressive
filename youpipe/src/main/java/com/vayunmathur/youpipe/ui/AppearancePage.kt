@@ -74,8 +74,13 @@ fun AppearancePage(
     val wallpaperColorsOn = wallpaperColorsAvailable && dynamicColor
 
     AppScaffold(
-        title = stringResource(R.string.settings_appearance),
-        backStack = backStack,
+        // No band: the way back and the page's name float over it, each in a pill.
+        topBar = {
+            TopPillBar(
+                start = { BackPill(backStack) },
+                centre = { TitlePill(stringResource(R.string.settings_appearance)) },
+            )
+        },
     ) { padding ->
         Column(
             Modifier

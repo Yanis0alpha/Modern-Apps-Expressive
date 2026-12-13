@@ -21,13 +21,11 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
@@ -74,24 +72,32 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
         return
     }
     LazyListScaffold(
+        // No band: the page's controls float over it, each in a pill of its own.
         topBar = {
-            TopAppBar(
-                title = { 
+            val totalSelected = selectedIds.size + selectedActiveIds.size
+            TopPillBar(
+                start = {
                     if (isSelectionMode) {
-                        val totalSelected = selectedIds.size + selectedActiveIds.size
-                        Text(stringResource(R.string.selected_count, totalSelected))
+                        PillIconButton(onClick = {
+                            selectedIds = emptySet()
+                            selectedActiveIds = emptySet()
+                        }) { IconClose() }
                     } else {
-                        Text(stringResource(R.string.title_downloads))
+                        BackPill(backStack)
                     }
                 },
-                navigationIcon = {
-                    if (!isSelectionMode) {
-                        IconNavigation(backStack)
-                    }
+                centre = {
+                    TitlePill(
+                        if (isSelectionMode) {
+                            stringResource(R.string.selected_count, totalSelected)
+                        } else {
+                            stringResource(R.string.title_downloads)
+                        },
+                    )
                 },
-                actions = {
-                    if (isSelectionMode) {
-                        IconButton(onClick = {
+                end = if (isSelectionMode) {
+                    {
+                        PillIconButton(onClick = {
                             selectedIds.forEach { id ->
                                 downloadedVideos.find { it.id == id }?.let { youPipeViewModel.deleteDownloadedVideo(it) }
                             }
@@ -100,10 +106,10 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
                             }
                             selectedIds = emptySet()
                             selectedActiveIds = emptySet()
-                        }) {
-                            IconDelete()
-                        }
+                        }) { IconDelete() }
                     }
+                } else {
+                    null
                 },
             )
         },
@@ -208,9 +214,9 @@ private fun DownloadedGrid(
 ) {
     com.vayunmathur.library.ui.AppScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.title_downloads)) },
-                navigationIcon = { IconNavigation(backStack) },
+            TopPillBar(
+                start = { BackPill(backStack) },
+                centre = { TitlePill(stringResource(R.string.title_downloads)) },
             )
         },
     ) { paddingValues ->

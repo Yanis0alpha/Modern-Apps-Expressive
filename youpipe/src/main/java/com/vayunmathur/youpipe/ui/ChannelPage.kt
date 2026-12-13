@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
@@ -91,8 +90,8 @@ fun ChannelPage(
     }
 
     AppScaffold(
-        title = {},
-        navigationIcon = { IconNavigation(backStack) },
+        // No band: the way back floats over the page it leaves.
+        topBar = { TopPillBar(start = { BackPill(backStack) }) },
     ) { paddingValues ->
         if (isExpandedWidth()) {
             LazyVerticalGrid(

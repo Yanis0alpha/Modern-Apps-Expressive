@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -26,6 +25,18 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,12 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.MaterialShapes
 import com.vayunmathur.library.ui.toShape
 import com.vayunmathur.youpipe.R
@@ -55,6 +66,13 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
 
     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
     val inSelectionMode = selectedIds.isNotEmpty()
+    val haptic = LocalHapticFeedback.current
+    // One way in and out of a pick, so the tick the finger feels and the tick the badge draws
+    // cannot happen on different events.
+    val toggleSelection: (Long) -> Unit = { id ->
+        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
 
     // Back is the only way out of a selection now that there is no top bar to
     // host a cancel button.
@@ -100,10 +118,7 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
                         videoInfo = historyItem.videoItem,
                         isSelected = historyItem.id in selectedIds,
                         inSelectionMode = inSelectionMode,
-                        onToggleSelection = {
-                            selectedIds = if (historyItem.id in selectedIds) selectedIds - historyItem.id
-                            else selectedIds + historyItem.id
-                        },
+                        onToggleSelection = { toggleSelection(historyItem.id) },
                     )
                 }
             }
@@ -140,7 +155,18 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
         }
         items(history, key = { it.id }) { historyItem ->
                 val isSelected = historyItem.id in selectedIds
-                Box(Modifier.padding(horizontal = Spacing.md)) {
+                // While a pick is in progress everything not picked steps back, so the chosen
+                // cards are the ones the eye lands on rather than one badge among many.
+                val dim by animateFloatAsState(
+                    targetValue = if (inSelectionMode && !isSelected) UnpickedAlpha else 1f,
+                    animationSpec = tween(durationMillis = 180),
+                    label = "history-card-alpha",
+                )
+                Box(
+                    Modifier
+                        .padding(horizontal = Spacing.md)
+                        .graphicsLayer { alpha = dim },
+                ) {
                     VideoFeedCard(
                         row = videoRowState(
                             context = context,
@@ -155,22 +181,18 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
                         // opening it, which is what it did when this list was a row of thumbnails.
                         openVideo = { videoID ->
                             if (inSelectionMode) {
-                                selectedIds = if (isSelected) selectedIds - historyItem.id
-                                else selectedIds + historyItem.id
+                                toggleSelection(historyItem.id)
                             } else {
                                 backStack.add(Route.VideoPage(videoID))
                             }
                         },
                         titleSharedKey = "youpipe-video-title-${historyItem.videoItem.videoID}",
-                        onLongClick = { selectedIds = selectedIds + historyItem.id },
+                        onLongClick = { toggleSelection(historyItem.id) },
                     )
                     if (inSelectionMode) {
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = {
-                                selectedIds = if (isSelected) selectedIds - historyItem.id
-                                else selectedIds + historyItem.id
-                            },
+                        SelectionBadge(
+                            selected = isSelected,
+                            onToggle = { toggleSelection(historyItem.id) },
                             modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
                         )
                     }
@@ -210,10 +232,7 @@ private fun HistoryGridCell(
             backupOnClick = false,
             trailingContent = if (inSelectionMode) {
                 {
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = { onToggleSelection() },
-                    )
+                    SelectionBadge(selected = isSelected, onToggle = onToggleSelection)
                 }
             } else null,
             // No shared-element key here: several grids can be composed at once and one
@@ -248,10 +267,9 @@ private fun HistoryEmptyState(modifier: Modifier = Modifier) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(R.drawable.veyro_mark),
-                contentDescription = null,
-                modifier = Modifier.size(EmptyMarkSize),
+            IconHistory(
+                Modifier.size(EmptyMarkSize),
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
         Text(
@@ -267,5 +285,66 @@ private fun HistoryEmptyState(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** How faded everything unpicked goes while a pick is in progress. */
+private const val UnpickedAlpha = 0.55f
+
+/** The badge's size, and the tick drawn inside it. */
+private val BadgeSize = 30.dp
+private val BadgeTickSize = 18.dp
+
+/**
+ * The pick badge: a ring that fills, and a tick that arrives with a spring rather than appearing.
+ *
+ * A checkbox is the right control for a form and the wrong one for a photo of a video: it says
+ * "this is a field" where the page means "this one is in your hand". So the badge is the app's
+ * own - ringed, filling with the accent, popping its tick from nothing - and the tap is the
+ * whole card, with a tick of haptics to match the one on screen.
+ */
+@Composable
+private fun SelectionBadge(
+    selected: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val fill by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = tween(durationMillis = 160),
+        label = "badge-fill",
+    )
+    val ring by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        animationSpec = tween(durationMillis = 160),
+        label = "badge-ring",
+    )
+    val pop by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        label = "badge-pop",
+    )
+    Box(
+        modifier
+            .size(BadgeSize)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f))
+            .background(fill)
+            .border(width = 2.dp, color = ring, shape = CircleShape)
+            .clickable(onClick = onToggle),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (pop > 0.01f) {
+            IconCheck(
+                Modifier
+                    .size(BadgeTickSize)
+                    .graphicsLayer {
+                        scaleX = pop
+                        scaleY = pop
+                        alpha = pop.coerceIn(0f, 1f)
+                    },
+                tint = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
     }
 }
