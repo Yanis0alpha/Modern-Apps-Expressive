@@ -14,4 +14,12 @@ import androidx.compose.runtime.setValue
  */
 internal object VideoPageReveal {
     var progress by mutableFloatStateOf(1f)
+
+    /**
+     * The picture's shape, as the player measures it. The corner is built from the same ratio -
+     * its long edge fixed, its short one following the picture - so the page can fold into the
+     * corner's exact frame instead of into an approximation of it, which is the difference between
+     * the two windows looking like one window and looking like two.
+     */
+    var aspect by mutableFloatStateOf(16f / 9f)
 }

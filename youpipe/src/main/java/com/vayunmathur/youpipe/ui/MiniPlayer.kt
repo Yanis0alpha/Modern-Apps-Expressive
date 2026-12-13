@@ -3,6 +3,8 @@ package com.vayunmathur.youpipe.ui
 import android.content.ComponentName
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -36,6 +38,9 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.google.common.util.concurrent.MoreExecutors
+import androidx.compose.ui.layout.ContentScale
+import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.Spacing
@@ -54,7 +59,10 @@ import kotlinx.coroutines.launch
  * surface, because until then the screen it replaced is still composed - and still holding the
  * session's one video surface.
  */
-private const val ExitTransitionMillis = 400L
+private const val ExitTransitionMillis = 200L
+
+/** The longest a poster may stand in for a picture that has not arrived. */
+private const val PosterTimeoutMillis = 1_500L
 
 /** How long the controls stay up after the corner is tapped. */
 private const val ControlsMillis = 4_000L
@@ -64,7 +72,7 @@ private const val ControlsMillis = 4_000L
  * short window and a vertical one gets a tall, narrow one, so the picture is never letterboxed into
  * a shape that has nothing to do with it.
  */
-private val MiniPlayerSide = 168.dp
+internal val MiniPlayerSide = 168.dp
 
 /** How far the window rests above the bottom edge, above the bar's band. */
 private val MiniPlayerBaseClearance =
@@ -123,6 +131,9 @@ fun MiniPlayer(
     var item by remember { mutableStateOf<MediaItem?>(null) }
     var playbackState by remember { mutableStateOf(Player.STATE_IDLE) }
     var isPlaying by remember { mutableStateOf(false) }
+    // Whether the window has a picture in it yet. Until it does, the video's poster stands in -
+    // see below: black there is the fold ending in a hole.
+    var rendered by remember { mutableStateOf(false) }
     var aspectRatio by remember { mutableStateOf(DefaultAspectRatio) }
     val controlsVisibleState = remember { mutableStateOf(false) }
     var controlsVisible by controlsVisibleState
@@ -131,8 +142,14 @@ fun MiniPlayer(
         val listener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 item = mediaItem
-                // The controls were for the video that has just been replaced.
+                // The controls were for the video that has just been replaced, and so was the
+                // picture: the new one has not drawn anything yet.
                 controlsVisible = false
+                rendered = false
+            }
+
+            override fun onRenderedFirstFrame() {
+                rendered = true
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -177,6 +194,14 @@ fun MiniPlayer(
     // surface again once the exit is over: `key` throws the old one away and the player renders
     // into the new one, exactly as a player does when a surface is connected to it late.
     var settled by remember { mutableStateOf(false) }
+    // The picture starts over with every surface. A live player paints within a moment, so a
+    // poster still up after this long is a surface that never arrived - and a frozen poster is
+    // worse than a black window, so the wait is not left to hang.
+    LaunchedEffect(settled) {
+        rendered = false
+        delay(PosterTimeoutMillis)
+        rendered = true
+    }
     LaunchedEffect(videoOnScreen) {
         if (videoOnScreen) {
             settled = false
@@ -268,6 +293,26 @@ fun MiniPlayer(
                 modifier = Modifier.matchParentSize(),
                 surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
             )
+        }
+        // A surface cannot be attached to two screens at once, so for the first moments after the
+        // fold the picture is not live yet. A black window there is the hole the fold used to end
+        // in; the video's own poster is what was on that screen a second ago, so it is what the
+        // corner holds until the picture takes over.
+        val posterAlpha by animateFloatAsState(
+            targetValue = if (rendered) 0f else 1f,
+            animationSpec = tween(180),
+        )
+        if (posterAlpha > 0.01f) {
+            val poster = if (videoState.videoID == videoID) videoState.data?.thumbnailURL else null
+            if (poster != null) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(poster).build(),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                        .graphicsLayer { alpha = posterAlpha },
+                    contentScale = ContentScale.Crop,
+                )
+            }
         }
         if (controlsVisible) {
             MiniPlayerControls(

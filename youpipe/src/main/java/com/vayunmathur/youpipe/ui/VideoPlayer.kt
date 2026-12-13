@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,11 @@ fun VideoPlayer(
     if (videoStreams.isEmpty()) return
 
     val pb = rememberVideoPlayerPlaybackState(ypvm, videoInfo, videoStreams, audioStreams, subtitles)
+    // The fold needs the picture's shape to land on the corner's frame; before the streams are
+    // measured there is nothing to publish and the default holds.
+    LaunchedEffect(pb.aspectRatio) {
+        if (pb.aspectRatio > 0f) VideoPageReveal.aspect = pb.aspectRatio
+    }
     val vs = rememberVideoPlayerViewState(
         ypvm, videoInfo, pb.currentVideoStream, pb.aspectRatio, pb.controller, pb.isPlaying,
         pb.isDragging,
