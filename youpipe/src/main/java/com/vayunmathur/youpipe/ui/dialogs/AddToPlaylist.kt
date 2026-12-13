@@ -1,25 +1,56 @@
 package com.vayunmathur.youpipe.ui.dialogs
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.AddToListDialog
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.Checkbox
+import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconList
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
-import com.vayunmathur.youpipe.ui.VideoInfo
+import com.vayunmathur.youpipe.data.Playlist
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.ui.StackedTile
+import com.vayunmathur.youpipe.ui.StackedTileGap
+import com.vayunmathur.youpipe.ui.VideoInfo
+import com.vayunmathur.youpipe.ui.stackedTileShape
+import androidx.compose.ui.window.Dialog
+
+/** How tall the picker's playlist list may grow before it scrolls inside the sheet. */
+private val PickerMaxHeight = 320.dp
 
 /**
- * Add-to-playlist dialog opened from the video page. Lists Watch later + the user's playlists
+ * Add-to-playlist sheet opened from the video page. Lists Watch later + the user's playlists
  * (Downloads is not a playlist and is excluded), each with a membership checkbox. A "New
  * playlist" field creates a playlist and adds the current video in one step. Membership is
  * staged and applied on OK.
@@ -78,31 +109,106 @@ fun AddToPlaylist(
     )
 }
 
-/** The stateless add-to-playlist picker, rendered directly by screenshot captures and tests. */
+/**
+ * The stateless add-to-playlist picker, rendered directly by screenshot captures and tests.
+ *
+ * A sheet, like every other question the app asks, rather than the centred alert box it was: the
+ * playlists are rendered as one connected stack of tiles - the shape a stack of playlists wears on
+ * the saved page - so the picker looks like the thing it is picking. Tapping a tile checks it; the
+ * title line counts what is checked so the sheet says what the OK will do before it is pressed.
+ *
+ * The name field stays open at the bottom: creating a playlist is the other half of this question,
+ * and making it a second sheet would be two panels to answer one.
+ */
 @Composable
 internal fun AddToPlaylistDialogContent(
-    playlists: List<com.vayunmathur.youpipe.data.Playlist>,
+    playlists: List<Playlist>,
     existingNames: List<String>,
     membership: Set<Long>,
     onCreate: (String) -> Unit,
-    onConfirm: (Set<com.vayunmathur.youpipe.data.Playlist>) -> Unit,
+    onConfirm: (Set<Playlist>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val watchLaterLabel = stringResource(R.string.playlist_watch_later)
-    AddToListDialog(
-        title = stringResource(R.string.add_to_playlist),
-        options = playlists,
-        itemLabel = { playlist ->
-            if (playlist.mandatory) watchLaterLabel else playlist.name
-        },
-        confirmLabel = stringResource(android.R.string.ok),
-        dismissLabel = stringResource(android.R.string.cancel),
-        itemKey = { it.id },
-        initiallyChecked = { it.id in membership },
-        createLabel = stringResource(R.string.new_playlist),
-        canCreate = { name -> name.isNotBlank() && name.trim() !in existingNames },
-        onCreate = { name -> onCreate(name.trim()) },
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-    )
+
+    // Staged by id, not rebuilt from [playlists]: a playlist created from the field mid-sheet
+    // arrives with its initial state, while the boxes the user already ticked keep their ticks.
+    val staged = remember { mutableStateMapOf<Long, Boolean>() }
+    fun isChecked(playlist: Playlist) = staged[playlist.id] ?: (playlist.id in membership)
+    val selected = playlists.filter { isChecked(it) }
+
+    var newName by remember { mutableStateOf("") }
+    val trimmed = newName.trim()
+    val canCreate = trimmed.isNotEmpty() && trimmed !in existingNames
+    val create = {
+        if (canCreate) {
+            onCreate(trimmed)
+            newName = ""
+        }
+    }
+
+    SheetFrame(onDismiss = onDismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlaylistGlyph()
+            Spacer(Modifier.width(Spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.add_to_playlist),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                if (selected.isNotEmpty()) {
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        stringResource(R.string.selected_count, selected.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.lg))
+        LazyColumn(Modifier.heightIn(max = PickerMaxHeight)) {
+            itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+                val checked = isChecked(playlist)
+                StackedTile(
+                    title = if (playlist.mandatory) watchLaterLabel else playlist.name,
+                    shape = stackedTileShape(index, playlists.size),
+                    onClick = { staged[playlist.id] = !checked },
+                    modifier = Modifier.padding(top = if (index == 0) 0.dp else StackedTileGap),
+                    leading = { IconList() },
+                    // Inert on its own: the tile is the target, and a checkbox that swallowed
+                    // the tap would make half the row dead.
+                    trailing = { Checkbox(checked = checked, onCheckedChange = null) },
+                )
+            }
+        }
+        Spacer(Modifier.height(Spacing.lg))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newName,
+                onValueChange = { newName = it },
+                modifier = Modifier.weight(1f),
+                label = { Text(stringResource(R.string.new_playlist)) },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                singleLine = true,
+                shape = RoundedCornerShape(Spacing.lg),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { create() }),
+            )
+            IconButton(onClick = { create() }, enabled = canCreate) { IconAdd() }
+        }
+        Spacer(Modifier.height(Spacing.lg))
+        Button(
+            onClick = { onConfirm(selected.toSet()) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(Spacing.xl),
+        ) {
+            Text(
+                stringResource(android.R.string.ok),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
 }
