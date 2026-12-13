@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,11 +95,12 @@ private val BackdropMotifs: List<Motif> = listOf(
     ),
     // A leaf leaving the top left corner.
     Motif(
+        // Rounded on two opposite corners only: the shape is a leaf, not a lozenge.
         shape = RoundedCornerShape(
-            topStartPercent = 100,
-            topEndPercent = 0,
-            bottomEndPercent = 100,
-            bottomStartPercent = 0,
+            topStart = 220.dp,
+            topEnd = 0.dp,
+            bottomEnd = 220.dp,
+            bottomStart = 0.dp,
         ),
         tone = Tone.Secondary,
         width = 0.46f,
@@ -110,11 +112,12 @@ private val BackdropMotifs: List<Motif> = listOf(
     ),
     // An arch standing against the right edge, mid-page.
     Motif(
+        // Rounded at the top, nearly square at the bottom: an arch, not a pill.
         shape = RoundedCornerShape(
-            topStartPercent = 50,
-            topEndPercent = 50,
-            bottomEndPercent = 6,
-            bottomStartPercent = 6,
+            topStart = 220.dp,
+            topEnd = 220.dp,
+            bottomEnd = 8.dp,
+            bottomStart = 8.dp,
         ),
         tone = Tone.Container,
         width = 0.52f,

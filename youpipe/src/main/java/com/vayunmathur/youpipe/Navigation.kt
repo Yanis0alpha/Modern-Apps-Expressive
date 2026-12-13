@@ -95,14 +95,11 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     } else {
         BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md
     }
-    // One instance for the life of the tree: a fresh lambda at every recomposition would tell
-    // every page on screen that its ground had changed.
-    val pageBackdrop: @Composable () -> Unit = remember { { ShapesBackdrop() } }
     CompositionLocalProvider(
         LocalBottomBarClearance provides bottomBarClearance,
         // Every page is laid on the same few shapes: one ground for the app, drawn by the
         // scaffolds themselves so it sits under each page's content and scrolls with nothing.
-        LocalPageBackdrop provides pageBackdrop,
+        LocalPageBackdrop provides PageBackdropContent,
     ) {
         Box(Modifier.fillMaxSize()) {
             TabbedPagerScaffold(
@@ -155,3 +152,12 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
         }
     }
 }
+
+/**
+ * The app's ground, as the scaffolds take it.
+ *
+ * One instance for the life of the process: a lambda built during composition would be a new value
+ * at every recomposition of the navigation, and every page on screen would be told its ground had
+ * changed.
+ */
+private val PageBackdropContent: @Composable () -> Unit = { ShapesBackdrop() }
