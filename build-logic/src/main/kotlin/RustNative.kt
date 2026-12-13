@@ -421,7 +421,13 @@ fun Project.rustNativeLib(
 
     fun resolveSdkDir(): String = resolveSdkDirOnce()
 
-    val cargoBin = "${System.getProperty("user.home")}/.cargo/bin"
+    // The rustup shim, taken from CARGO_HOME when the builder keeps its toolchain outside the
+    // home directory (a Colab runtime, an image whose home is wiped or read-only). Falling back
+    // to ~/.cargo keeps the old behaviour where CARGO_HOME is unset, so this is only ever a fix
+    // for builders that mean CARGO_HOME; the registry path and the --remap-path-prefix below
+    // use the same fallback, so the shim, the registry and the remap all name one place.
+    val cargoHomeDir = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
+    val cargoBin = "$cargoHomeDir/bin"
     val ndkRoot = "${resolveSdkDir()}/ndk/$NDK_VERSION"
     val hostTag = when {
         OperatingSystem.current().isMacOsX -> "darwin-x86_64"
