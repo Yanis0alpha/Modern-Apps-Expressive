@@ -129,6 +129,10 @@
     <string name="title_create_playlist">Create playlist</string>
     <!-- Field label: playlist name input. Noun phrase -->
     <string name="label_playlist_name">Playlist name</string>
+    <!-- Create-playlist sheet: says a name is all the form asks for. -->
+    <string name="playlist_name_hint">A name is all it needs</string>
+    <!-- Create-playlist sheet: the name typed is already used by another playlist. -->
+    <string name="playlist_name_taken">A playlist already has this name</string>
     <!-- Button: create playlist / category. Verb -->
     <!-- Dialog title: add current video to playlists. Verb phrase -->
     <string name="add_to_playlist">Add to playlist</string>
