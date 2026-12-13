@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,10 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
@@ -122,7 +114,7 @@ fun VideoRow(
 ) {
     val effectiveTrailing: (@Composable () -> Unit)? = when {
         overflowActions.isNotEmpty() -> {
-            { VideoOverflowMenu(overflowActions) }
+            { OverflowButton(actions = overflowActions, title = row.title) }
         }
         else -> trailingContent
     }
@@ -241,27 +233,6 @@ private fun VideoSupportingText(row: VideoRowState) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-        }
-    }
-}
-
-@Composable
-private fun VideoOverflowMenu(actions: List<Pair<String, () -> Unit>>) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            IconMoreVert()
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            actions.forEach { (label, onClick) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
-                )
-            }
         }
     }
 }

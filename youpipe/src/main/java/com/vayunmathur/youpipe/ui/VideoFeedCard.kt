@@ -11,19 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
@@ -151,7 +144,7 @@ fun VideoFeedCard(
                     }
                 }
                 if (overflowActions.isNotEmpty()) {
-                    OverflowMenu(overflowActions)
+                    OverflowButton(actions = overflowActions, title = row.title)
                 }
             }
         }
@@ -180,24 +173,3 @@ private val CARD_CORNER_INNER = 4.dp
  */
 private val GROUP_GAP = 2.dp
 
-/** The card's only nested tap target: the per-channel menu, as in [VideoRow]. */
-@Composable
-private fun OverflowMenu(actions: List<Pair<String, () -> Unit>>) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            IconMoreVert()
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            actions.forEach { (label, onClick) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
-                )
-            }
-        }
-    }
-}
