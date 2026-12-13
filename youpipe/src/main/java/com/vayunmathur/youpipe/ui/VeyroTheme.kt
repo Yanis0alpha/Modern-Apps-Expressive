@@ -64,17 +64,21 @@ internal val VeyroColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2E2440),
 )
 
+/** Where the appearance switch lives: wallpaper colours on, Veyro's palette off. */
+internal const val DynamicColorKey = "dynamic_color"
+
 /**
- * The app's theme: wallpaper colours where the platform has them, [VeyroColorScheme] where it
- * does not.
+ * The app's theme: wallpaper colours where the platform has them and the user wants them,
+ * [VeyroColorScheme] otherwise.
  *
  * Both branches go through [MaterialExpressiveTheme] so shapes and the motion scheme are the
- * same either way — only the colours differ, and only on devices old enough that there is
- * nothing to extract them from.
+ * same either way — only the colours differ. Below Android 12 there is nothing to extract, so
+ * [dynamicColor] cannot turn the first branch on and the palette is used whatever it says; the
+ * settings page greys its switch out for exactly that reason.
  */
 @Composable
-internal fun VeyroTheme(content: @Composable () -> Unit) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+internal fun VeyroTheme(dynamicColor: Boolean = true, content: @Composable () -> Unit) {
+    if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         DynamicTheme(content = content)
     } else {
         MaterialExpressiveTheme(

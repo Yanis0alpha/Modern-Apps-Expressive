@@ -27,6 +27,7 @@ import com.vayunmathur.youpipe.data.SubscriptionVideo
 import com.vayunmathur.youpipe.ui.AudioStream
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.Comment
+import com.vayunmathur.youpipe.ui.DynamicColorKey
 import com.vayunmathur.youpipe.ui.ItemInfo
 import com.vayunmathur.youpipe.ui.VideoChapter
 import com.vayunmathur.youpipe.ui.SubtitleTrack
@@ -504,6 +505,15 @@ class YouPipeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val deArrowEnabled: StateFlow<Boolean> = _deArrowEnabled
 
+    /**
+     * Wallpaper colours on Android 12+, Veyro's palette below it or when the switch is off.
+     * Default on, so a phone that can do Material You keeps doing it without being asked.
+     */
+    val dynamicColor: StateFlow<Boolean> = DataStoreUtils
+        .getInstance(application)
+        .booleanFlow(DynamicColorKey, true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     /** Preferred language for YouTube-sourced content (titles, comments, etc.). Empty = system default. */
     val youtubeLanguage: StateFlow<String> = DataStoreUtils
         .getInstance(application)
@@ -583,6 +593,12 @@ class YouPipeViewModel(
     fun setDeArrowEnabled(enabled: Boolean) {
         viewModelScope.launch {
             DataStoreUtils.getInstance(getApplication()).setBoolean("dearrow_enabled", enabled)
+        }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setBoolean(DynamicColorKey, enabled)
         }
     }
 

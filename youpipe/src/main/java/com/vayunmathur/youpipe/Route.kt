@@ -66,6 +66,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object SettingsGeneral: Route
 
+    /** The appearance page: Veyro's palette and the wallpaper-colour switch. */
+    @Serializable
+    data object SettingsAppearance: Route
+
     /** Singleton holding settings sponsor block state and operations. */
     @Serializable
     data object SettingsSponsorBlock: Route

@@ -8,6 +8,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.OfflineAware
@@ -17,6 +20,7 @@ import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModelFactory
 import com.vayunmathur.youpipe.platform.defaultBackStack
+import com.vayunmathur.youpipe.ui.DynamicColorKey
 import com.vayunmathur.youpipe.ui.VeyroTheme
 
 /** Main Activity: a ma activity implementation for main activity. */
@@ -37,12 +41,16 @@ class MainActivity : MaActivity() {
     }
 
     /**
-     * Veyro's palette on devices without wallpaper colours: see [VeyroTheme]. From Android 12
-     * the app keeps its Material You theme and follows the system.
+     * Veyro's palette, or wallpaper colours when the phone has them and the user asked for them:
+     * see [VeyroTheme] and the appearance page's switch. Read here rather than from the view
+     * model because the theme wraps everything the activity draws, the first frame included.
      */
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
-        VeyroTheme(content = content)
+        val store = remember { DataStoreUtils.getInstance(this) }
+        val dynamicColor by store.booleanFlow(DynamicColorKey, true)
+            .collectAsState(initial = store.getBoolean(DynamicColorKey, true))
+        VeyroTheme(dynamicColor = dynamicColor, content = content)
     }
 
     /**

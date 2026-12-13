@@ -29,6 +29,9 @@ import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 
+/** What Material fades a disabled control to. */
+private const val DisabledAlpha = 0.38f
+
 /** How tall a settings tile is before its supporting line. */
 private val SettingsTileHeight = 56.dp
 
@@ -43,6 +46,8 @@ private val SwitchIconSize = 16.dp
  */
 internal class SettingsToggle(
     val checked: Boolean,
+    /** False where the platform cannot do what the switch asks: the row goes grey and inert. */
+    val enabled: Boolean = true,
     val onCheckedChange: (Boolean) -> Unit,
 )
 
@@ -84,29 +89,46 @@ internal fun SettingsTile(
     }
     val surfaceModifier = modifier.fillMaxWidth()
     val tone = MaterialTheme.colorScheme.surfaceContainerHighest
+    // A turned-off switch greys its own thumb but not the words beside it; dimming the content
+    // colour is what makes the whole row read as unavailable rather than as off.
+    val dimmed = toggle != null && !toggle.enabled
+    val rowContent: @Composable () -> Unit = {
+        if (dimmed) {
+            CompositionLocalProvider(
+                LocalContentColor provides LocalContentColor.current.copy(alpha = DisabledAlpha),
+            ) { row() }
+        } else {
+            row()
+        }
+    }
     when {
         toggle != null -> Surface(
             modifier = surfaceModifier.toggleable(
                 value = toggle.checked,
+                enabled = toggle.enabled,
                 role = Role.Switch,
                 onValueChange = toggle.onCheckedChange,
             ),
             shape = shape,
             color = tone,
-        ) { row() }
+        ) { rowContent() }
         onClick != null -> Surface(
             onClick = onClick,
             modifier = surfaceModifier,
             shape = shape,
             color = tone,
-        ) { row() }
-        else -> Surface(modifier = surfaceModifier, shape = shape, color = tone) { row() }
+        ) { rowContent() }
+        else -> Surface(modifier = surfaceModifier, shape = shape, color = tone) { rowContent() }
     }
 }
 
-/** The title, and the line under it, of a [SettingsTile]. Takes the row's remaining width. */
+/**
+ * The title, and the line under it, of a [SettingsTile]. Takes the row's remaining width.
+ *
+ * [enabled] false dims the supporting line to match a [SettingsToggle] the platform cannot honour.
+ */
 @Composable
-internal fun RowScope.SettingsTileText(title: String, supporting: String? = null) {
+internal fun RowScope.SettingsTileText(title: String, supporting: String? = null, enabled: Boolean = true) {
     Column(
         modifier = Modifier
             .weight(1f)
@@ -121,7 +143,9 @@ internal fun RowScope.SettingsTileText(title: String, supporting: String? = null
             Text(
                 supporting,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = if (enabled) 1f else DisabledAlpha,
+                ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -140,10 +164,11 @@ internal fun RowScope.SettingsTileText(title: String, supporting: String? = null
  * and nothing else, and the tile's semantics carry the [Role.Switch] for the whole row.
  */
 @Composable
-internal fun SettingsSwitch(checked: Boolean) {
+internal fun SettingsSwitch(checked: Boolean, enabled: Boolean = true) {
     Switch(
         checked = checked,
         onCheckedChange = null,
+        enabled = enabled,
         thumbContent = {
             if (checked) IconCheck(Modifier.size(SwitchIconSize))
             else IconClose(Modifier.size(SwitchIconSize))

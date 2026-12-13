@@ -138,6 +138,13 @@
     <string name="about_license">Licence</string>
     <string name="about_license_value">GNU GPL v3</string>
     <string name="about_footer">Veyro est un fork de YouPipe, publié sous la licence GNU GPL v3.</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="label_colors">Couleurs</string>
+    <string name="label_veyro_palette">Palette Veyro</string>
+    <string name="label_veyro_palette_description">Fond noir et violet du logo, sur tous les téléphones.</string>
+    <string name="label_dynamic_color">Couleurs du fond d’écran</string>
+    <string name="label_dynamic_color_description">Prendre les couleurs du fond d’écran (Material You)</string>
+    <string name="label_dynamic_color_unavailable">Nécessite Android 12 ou plus</string>
     <string name="settings_general_content">Général et contenu</string>
     <string name="settings_sponsorblock">SponsorBlock</string>
     <string name="settings_data">Données et sauvegarde</string>

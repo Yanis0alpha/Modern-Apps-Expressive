@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconBackup
+import com.vayunmathur.library.ui.IconBrush
 import com.vayunmathur.library.ui.IconInfo
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSkipNext
@@ -46,8 +47,8 @@ fun SettingsPage(
     val currentPreset = RecommendationPreset.entries.firstOrNull { it.name == recPrefs.preset }
     val presetSummary = currentPreset?.let { presetLabel(it) } ?: stringResource(R.string.preset_custom)
 
-    // Five entries, one connected stack, like every other list in the app.
-    val slots = 5
+    // Six entries, one connected stack, like every other list in the app.
+    val slots = 6
 
     // On black with the name in a pill, like the library: the settings have no back arrow to host,
     // and the tiles carry the page better against black than against the window's tone.
@@ -75,10 +76,21 @@ fun SettingsPage(
                 SettingsTileText(stringResource(R.string.settings_general_content))
             }
         }
-        item(key = "settings-sponsorblock") {
+        item(key = "settings-appearance") {
             SettingsTile(
                 shape = stackedTileShape(1, slots),
                 modifier = settingsTileSlot(1),
+                onClick = { backStack.add(Route.SettingsAppearance) },
+            ) {
+                SettingsGlyph(MaterialShapes.Cookie12Sided.toShape()) { IconBrush(Modifier.size(20.dp)) }
+                Spacer(Modifier.width(Spacing.md))
+                SettingsTileText(stringResource(R.string.settings_appearance))
+            }
+        }
+        item(key = "settings-sponsorblock") {
+            SettingsTile(
+                shape = stackedTileShape(2, slots),
+                modifier = settingsTileSlot(2),
                 onClick = { backStack.add(Route.SettingsSponsorBlock) },
             ) {
                 SettingsGlyph(MaterialShapes.Pill.toShape()) { IconSkipNext(Modifier.size(20.dp)) }
@@ -96,8 +108,8 @@ fun SettingsPage(
         }
         item(key = "settings-recommendations") {
             SettingsTile(
-                shape = stackedTileShape(2, slots),
-                modifier = settingsTileSlot(2),
+                shape = stackedTileShape(3, slots),
+                modifier = settingsTileSlot(3),
                 onClick = { backStack.add(Route.SettingsRecommendations) },
             ) {
                 SettingsGlyph(MaterialShapes.Ghostish.toShape()) { IconTune(Modifier.size(20.dp)) }
@@ -110,8 +122,8 @@ fun SettingsPage(
         }
         item(key = "settings-data") {
             SettingsTile(
-                shape = stackedTileShape(3, slots),
-                modifier = settingsTileSlot(3),
+                shape = stackedTileShape(4, slots),
+                modifier = settingsTileSlot(4),
                 onClick = { backStack.add(Route.SettingsData) },
             ) {
                 SettingsGlyph(MaterialShapes.Arch.toShape()) { IconBackup(Modifier.size(20.dp)) }
@@ -121,8 +133,8 @@ fun SettingsPage(
         }
         item(key = "settings-about") {
             SettingsTile(
-                shape = stackedTileShape(4, slots),
-                modifier = settingsTileSlot(4),
+                shape = stackedTileShape(5, slots),
+                modifier = settingsTileSlot(5),
                 onClick = { backStack.add(Route.About) },
             ) {
                 SettingsGlyph(MaterialShapes.Flower.toShape()) { IconInfo(Modifier.size(20.dp)) }

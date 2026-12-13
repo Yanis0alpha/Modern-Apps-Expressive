@@ -102,6 +102,9 @@ internal fun EntryProviderScope<Route>.settingsEntries(
     entry<Route.SettingsRecommendations> {
         RecommendationsSettingsPage(backStack, ypvm)
     }
+    entry<Route.SettingsAppearance> {
+        AppearancePage(backStack, ypvm)
+    }
     entry<Route.SettingsData> {
         DataSettingsPage(backStack, ypvm)
     }
