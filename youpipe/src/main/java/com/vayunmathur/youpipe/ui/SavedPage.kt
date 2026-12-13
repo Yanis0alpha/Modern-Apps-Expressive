@@ -7,8 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -32,13 +32,9 @@ import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconList
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.reorderDragHandle
 import com.vayunmathur.library.ui.animatedDp
@@ -49,10 +45,14 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
+/** How far a segment lifts while it is being dragged. */
+private val DragElevation = 8.dp
+
 /**
  * The Saved library: a list of playlists. The first two rows are always pinned —
  * Downloads (the existing [DownloadedVideosPage], not a real playlist) and the mandatory
- * Watch later playlist — followed by the user's own reorderable playlists.
+ * Watch later playlist — and past a [WavyDivider] come the user's own playlists, as a connected
+ * stack of their own: two groups of the same page, told apart by the rule between them.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -66,8 +66,9 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
 
     val counts = remember(allPlaylistItems) { allPlaylistItems.groupingBy { it.playlistId }.eachCount() }
 
-    // Rows rendered above the reorderable section: Downloads (always) + Watch later (if seeded).
-    val pinnedCount = 1 + (if (watchLater != null) 1 else 0)
+    // Rows rendered above the reorderable section: Downloads (always), Watch later (if seeded),
+    // and the rule that parts the library's folders from the user's own playlists.
+    val pinnedCount = 2 + (if (watchLater != null) 1 else 0)
 
     val hapticFeedback = LocalHapticFeedback.current
     val listState = rememberLazyListState()
@@ -181,8 +182,24 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                 )
             }
 
-            // User playlists: reorderable via drag handle.
-            items(localData, key = { it.id }) { playlist ->
+            // The library's own two folders are one stack; the playlists the user makes are
+            // another, and the rule between them is drawn the way this app draws progress: the
+            // same waves, at full width because the separation is complete, standing still
+            // because it is a rule and not a loading state.
+            if (localData.isNotEmpty()) {
+                item(key = "saved-rule") {
+                    WavyDivider(
+                        Modifier
+                            .padding(horizontal = Spacing.md)
+                            .padding(top = Spacing.lg, bottom = Spacing.md),
+                    )
+                }
+            }
+            // A stack of its own, with the button-group corners the groups and channels wear on
+            // the subscriptions page - 24 dp at the ends, 4 dp against each other, 2 dp apart - so
+            // a list of playlists reads as one control the way the folders above it do.
+            // Reordering moves the segments, so each one takes its corners from where it sits.
+            itemsIndexed(localData, key = { _, playlist -> playlist.id }) { index, playlist ->
                 val dragging = reorderState.draggingKey == playlist.id
                 val itemMod = if (dragging) {
                     Modifier
@@ -192,46 +209,45 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                     Modifier.animateItem()
                 }
                 ReorderableItem(reorderState, key = playlist.id, modifier = itemMod) { isDrag ->
-                    val elevation = animatedDp(if (isDrag) 8.dp else 0.dp)
-                    Surface(shadowElevation = elevation) {
-                        ListItem(
-                            leadingContent = { IconList() },
-                            content = {
-                                Text(
-                                    playlist.name,
-                                    modifier = Modifier.sharedText("youpipe-playlist-name-${playlist.id}"),
-                                )
-                            },
-                            supportingContent = {
-                                Text(pluralStringResource(R.plurals.playlist_video_count, counts[playlist.id] ?: 0, counts[playlist.id] ?: 0))
-                            },
-                            trailingContent = {
-                                if (localData.size > 1) {
-                                    // Drag handle demoted from IconButton: not a
-                                    // button — reorderDragHandle owns the gesture.
-                                    Box(
-                                        modifier = Modifier.size(48.dp).reorderDragHandle(
-                                            reorderState = reorderState,
-                                            key = playlist.id,
-                                            onDragStarted = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                            },
-                                            onDragStopped = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            },
-                                        ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        IconDragHandle()
-                                    }
+                    val shape = stackedTileShape(index, localData.size)
+                    StackedTile(
+                        title = playlist.name,
+                        supporting = pluralStringResource(
+                            R.plurals.playlist_video_count,
+                            counts[playlist.id] ?: 0,
+                            counts[playlist.id] ?: 0,
+                        ),
+                        shape = shape,
+                        onClick = { backStack.add(Route.PlaylistDetail(playlist.id)) },
+                        // The grabbed segment lifts off the stack; the rest sit flush.
+                        modifier = Modifier
+                            .padding(horizontal = Spacing.md)
+                            .padding(top = if (index == 0) 0.dp else StackedTileGap)
+                            .shadow(animatedDp(if (isDrag) DragElevation else 0.dp), shape),
+                        titleModifier = Modifier.sharedText("youpipe-playlist-name-${playlist.id}"),
+                        leading = { IconList() },
+                        trailing = {
+                            if (localData.size > 1) {
+                                // Drag handle demoted from IconButton: not a button -
+                                // reorderDragHandle owns the gesture.
+                                Box(
+                                    modifier = Modifier.size(48.dp).reorderDragHandle(
+                                        reorderState = reorderState,
+                                        key = playlist.id,
+                                        onDragStarted = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                        },
+                                        onDragStopped = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        },
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IconDragHandle()
                                 }
-                            },
-                            modifier = Modifier.clickable {
-                                backStack.add(Route.PlaylistDetail(playlist.id))
-                            },
-                            elevation = ListItemDefaults.elevation(elevation = elevation),
-                        )
-                    }
+                            }
+                        },
+                    )
                 }
             }
     }

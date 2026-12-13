@@ -75,6 +75,8 @@ internal fun StackedTile(
     supporting: String? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** What the title itself needs - a shared-element key, usually; nothing on most tiles. */
+    titleModifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
@@ -100,6 +102,7 @@ internal fun StackedTile(
             ) {
                 Text(
                     title,
+                    modifier = titleModifier,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
