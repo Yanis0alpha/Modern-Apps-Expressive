@@ -5,6 +5,13 @@
     <!-- Search bar placeholder hint. Noun, also tab label for search -->
     <!-- Video item + channel header: subscriber count. %1$s = formatted count e.g. 12K. Keep word subscribers lower case -->
     <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> subscribers</string>
+    <!-- Channel card: how many videos the channel has, beside the subscriber count. %1$d = count -->
+    <plurals name="channel_video_count">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> video</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> videos</item>
+    </plurals>
+    <!-- Channel page: heading of the channel's own uploads, below the rule. Noun, plural -->
+    <string name="label_videos">Videos</string>
     <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed -->
     <string name="empty_recommendations">Watch some videos to get personalized recommendations</string>
     <!-- Search sheet, before the first query: prompts a first search. Imperative phrase -->

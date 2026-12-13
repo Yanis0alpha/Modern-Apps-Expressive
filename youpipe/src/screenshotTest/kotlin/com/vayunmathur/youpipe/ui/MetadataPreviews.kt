@@ -47,6 +47,7 @@ import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Slider
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.youpipe.R
@@ -384,13 +385,16 @@ class MetadataPreviews {
             AppScaffold(topBar = {}) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     ChannelHeader(
-                        ChannelInfo(
+                        channelInfo = ChannelInfo(
                             name = "Look Mum No Computer",
                             channelID = "UCsample",
                             subscribers = 812_000,
                             videos = 214,
                             avatar = "",
                         ),
+                        subscribed = false,
+                        onToggleSubscription = {},
+                        modifier = Modifier.padding(horizontal = Spacing.md),
                     )
                     FeedGrid(
                         rows = SampleRows,
