@@ -365,11 +365,7 @@ fun FloatingBottomNavBarItem(
     // opens into - and every tab the pill reaches spends it on its own name, so the bar keeps its
     // width while the names travel through it.
     val revealed = bar?.isRevealed(key) == true
-    val labelShown = label != null && when {
-        bar == null -> selected
-        revealed -> true
-        else -> selected && !bar.dragging
-    }
+    val labelShown = label != null && (revealed || (selected && bar?.dragging != true))
     CompositionLocalProvider(LocalContentColor provides content) {
         Row(
             modifier = Modifier
