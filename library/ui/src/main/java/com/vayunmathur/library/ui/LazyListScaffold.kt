@@ -130,7 +130,9 @@ fun LazyListScaffold(
     resolvedTopBar,
     bottomBar,
     snackbarHost,
-    floatingActionButton,
+    // A floating navigation bar is drawn over the page, and the button would be drawn in the
+    // same corner: it rises above the pill instead of being hidden by it.
+    { LiftedFloatingActionButton(floatingActionButton) },
     floatingActionButtonPosition,
     containerColor,
 ) { pad ->

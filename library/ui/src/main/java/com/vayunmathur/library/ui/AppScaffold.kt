@@ -181,7 +181,7 @@ fun AppScaffold(
                 scrollBehavior = behavior,
             )
         },
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = { LiftedFloatingActionButton(floatingActionButton) },
         bottomBar = bottomBar,
         snackbarHost = snackbarHost,
         containerColor = containerColor,
@@ -224,7 +224,7 @@ fun AppScaffold(
 ) = Scaffold(
     modifier = modifier,
     topBar = topBar,
-    floatingActionButton = floatingActionButton,
+    floatingActionButton = { LiftedFloatingActionButton(floatingActionButton) },
     bottomBar = bottomBar,
     snackbarHost = snackbarHost,
     containerColor = containerColor,
