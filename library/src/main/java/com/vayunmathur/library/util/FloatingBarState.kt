@@ -20,13 +20,14 @@ internal data class FloatingBarSlot(
     val centre: Float get() = (left + right) / 2f
 }
 
-/** Where the pill is, in the bar row's own coordinates. */
-internal data class PillGeometry(
+/** Where one blob of the pill is, in the bar row's own coordinates. */
+internal data class PillShape(
     val left: Float,
     val top: Float,
     val width: Float,
     val height: Float,
 ) {
+    val right: Float get() = left + width
     val centre: Float get() = left + width / 2f
 }
 
@@ -36,9 +37,6 @@ internal const val EndStretch = 0.45f
 /** How far a pill pressed against an end may stretch, as a fraction of its own size. */
 internal const val MaxEndStretch = 0.9f
 
-/** How much bigger the pill is while it is carried: 5%, the difference between in and over. */
-internal const val PillLift = 0.05f
-
 /**
  * The floating bar's pill while it is in someone's hand.
  *
@@ -47,13 +45,13 @@ internal const val PillLift = 0.05f
  * the finger, and lands on whichever tab it is let go over.
  *
  * The pill is **behind** the icons and moves alone: no icon ever travels with it, because what is
- * being carried is the light, not the furniture. Free of the tab that held it, the pill takes the
- * size of a tab rather than the width of a name, and it never leaves the bar - pressed against
- * either end it stops and gives in width instead, the way a band does. The row is free to re-flow
- * around it: that is what lets one name be open at a time without the bar growing.
+ * being carried is the light, not the furniture. What it *is* changes as it goes - over a tab whose
+ * name is open it takes that tab's whole shape, icon and name, so the light wraps the word it is
+ * showing; off a tab it draws itself in to a ball. The row is free to re-flow around it: that is
+ * what lets one name be open at a time without the bar growing.
  *
- * Items report their place and keep their own names; the bar runs the gesture and asks this where
- * the pill is and which tab it is over.
+ * It never leaves the bar either: pressed against either end, a ball stops and gives in width
+ * instead, the way a band does.
  */
 @Stable
 internal class FloatingBarState {
@@ -86,7 +84,7 @@ internal class FloatingBarState {
         if (at < held.value.left || at > held.value.right) return false
         grabbed = held.key
         // On the icon, not on the middle of the tab: the pill is about to shrink from a name-wide
-        // shape to an icon-wide one, and it has to do that around the thing it is picking up.
+        // shape to a ball, and it has to do that around the thing it is picking up.
         finger = held.value.left + held.value.height / 2f
         target = held.key
         dragging = true
@@ -130,16 +128,18 @@ internal class FloatingBarState {
     internal fun isRevealed(key: Any): Boolean = dragging && target == key && key != grabbed
 
     /**
-     * Where the pill is: the selected tab's own shape at rest, a tab-sized pod in the hand.
+     * Where the pill wants to be: the selected tab's own shape at rest, the shape of the tab it
+     * is over in the hand, a ball between tabs.
      *
-     * Carried, it is exactly as wide as a tab is tall - a circle around one icon - so that it
-     * reads as the light passing under the icons rather than as a second row of them. Pushed past
-     * the first or the last tab it stops and stretches instead, keeping its outer edge on the
-     * bar's, so the pill is never seen outside the bar it belongs to.
+     * Taking the whole tab - icon and name - is what makes the light wrap the word it is
+     * revealing instead of sitting under it like a coin. The moment the pill is between tabs it
+     * draws itself back in to a ball, and past the first or last tab it stops and stretches
+     * instead, keeping its outer edge on the bar's, so it is never seen outside the bar it
+     * belongs to.
      */
-    internal fun pill(): PillGeometry {
+    internal fun pillTarget(): PillShape {
         val ordered = slots.entries.sortedBy { it.value.left }
-        if (ordered.isEmpty()) return PillGeometry(0f, 0f, 0f, 0f)
+        if (ordered.isEmpty()) return PillShape(0f, 0f, 0f, 0f)
         val first = ordered.first().value
         if (dragging) {
             val last = ordered.last().value
@@ -160,11 +160,25 @@ internal class FloatingBarState {
                     width = size + extra
                 }
             }
-            return PillGeometry(left, first.top, width, size)
+            val hovered = target?.let { slots[it] }
+            if (hovered == null || target == grabbed) return PillShape(left, first.top, width, size)
+            // How much of the tab the pill has taken. Measured from the icon's own middle, not the
+            // tab's: the name opens to one side, and a shape that widened as a word arrived would
+            // shrink again the moment the word moved the middle it was measuring from.
+            val anchor = hovered.left + size / 2f
+            val settle = (1f - abs(finger - anchor) / (size * 1.1f)).coerceIn(0f, 1f)
+            if (settle <= 0f) return PillShape(left, first.top, width, size)
+            val slotWidth = hovered.right - hovered.left
+            return PillShape(
+                left = left + (hovered.left - left) * settle,
+                top = first.top,
+                width = width + (slotWidth - width) * settle,
+                height = size,
+            )
         }
         val held = ordered.firstOrNull { it.value.selected }?.value
-            ?: return PillGeometry(0f, 0f, 0f, 0f)
-        return PillGeometry(held.left, held.top, held.right - held.left, held.height)
+            ?: return PillShape(0f, 0f, 0f, 0f)
+        return PillShape(held.left, held.top, held.right - held.left, held.height)
     }
 
     private fun clear() {

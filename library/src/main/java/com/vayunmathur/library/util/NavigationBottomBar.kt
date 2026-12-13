@@ -3,6 +3,7 @@ package com.vayunmathur.library.util
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -50,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -178,6 +180,15 @@ val FloatingBarBottomLift = 8.dp
 /** The shadow under a pill that is being carried: the bar's own, a little louder. */
 private val CarriedShadow = 10.dp
 
+/** How far the pill rises off the bar when it is taken: its shadow does most of the work. */
+private val LiftRise = 2.dp
+
+/** How much smaller the trailing bubble is than the body, so it reads as a bead, not a copy. */
+private const val TrailScale = 0.84f
+
+/** How far apart the two can be before the thread between them gives up, in pill heights. */
+private const val BridgeReach = 1.3f
+
 /**
  * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
  * from the window edges and lifted on a shadow instead of spanning the full width.
@@ -202,25 +213,30 @@ fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable Row
     val bar = remember { FloatingBarState() }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val pill = bar.pill()
-    // The pill trails the finger a little on a stiff spring instead of being welded to it: that
-    // resistance is what makes it read as something pulled through liquid rather than dragged, and
-    // the same spring is what carries it home when it is let go.
-    val travel = spring<Float>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
+    val shape = bar.pillTarget()
     // Before the bar has been laid out there is no pill to draw; once it has, the first value is
     // taken whole, so the bar does not open with a pill growing out of its corner.
-    var placed by remember { mutableStateOf(pill.width > 0f) }
-    LaunchedEffect(pill.width > 0f) { if (pill.width > 0f) placed = true }
-    val left by animateFloatAsState(
-        targetValue = pill.left,
-        animationSpec = if (placed) travel else snap(),
-        label = "floating-bar-pill-left",
-    )
-    val width by animateFloatAsState(
-        targetValue = pill.width,
-        animationSpec = if (placed) travel else snap(),
-        label = "floating-bar-pill-width",
-    )
+    var placed by remember { mutableStateOf(shape.width > 0f) }
+    LaunchedEffect(shape.width > 0f) { if (shape.width > 0f) placed = true }
+    // Two of them, because liquid does not leave a place in one piece. The body is the light
+    // itself: where the finger is, and over a tab, that tab's whole shape - icon and name. The
+    // trail is the same shape a beat behind, on a much softer spring: it is still in the tab the
+    // body has already left, and the thread between the two holds them together until the gap
+    // outgrows it and they part company.
+    val bodySpec = if (placed) {
+        spring<Float>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
+    } else {
+        snap()
+    }
+    val trailSpec = if (placed) {
+        spring<Float>(dampingRatio = 0.42f, stiffness = Spring.StiffnessLow)
+    } else {
+        snap()
+    }
+    val bodyLeft = pillAxis(shape.left, bodySpec, "floating-bar-body-left")
+    val bodyWidth = pillAxis(shape.width, bodySpec, "floating-bar-body-width")
+    val trailLeft = pillAxis(shape.left, trailSpec, "floating-bar-trail-left")
+    val trailWidth = pillAxis(shape.width, trailSpec, "floating-bar-trail-width")
     val lift by animateFloatAsState(
         targetValue = if (bar.dragging) 1f else 0f,
         animationSpec = tween(durationMillis = 140),
@@ -243,26 +259,33 @@ fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable Row
                     .clip(FloatingBarShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer),
             ) {
-                if (pill.width > 0f) {
-                    Box(
-                        Modifier
-                            .offset { IntOffset(left.roundToInt(), pill.top.roundToInt()) }
-                            .size(
-                                width = with(density) { width.toDp() },
-                                height = with(density) { pill.height.toDp() },
-                            )
-                            .graphicsLayer {
-                                // Lifted, the pill is over the bar rather than in it: a little
-                                // larger, and casting the shadow the bar's surface does not.
-                                val grown = 1f + lift * PillLift
-                                scaleX = grown
-                                scaleY = grown
-                                shape = FloatingBarShape
-                                clip = true
-                                shadowElevation = lift * CarriedShadow.toPx()
-                            }
-                            .background(MaterialTheme.colorScheme.secondaryContainer, FloatingBarShape),
-                    )
+                if (shape.width > 0f) {
+                    // Lifted, the pill is over the bar rather than in it: a couple of dp higher,
+                    // casting the shadow the bar's own surface does not.
+                    val rise = with(density) { (LiftRise * lift).toPx() }
+                    val shadow = CarriedShadow * lift
+                    val top = shape.top - rise
+                    val trailHeight = shape.height * TrailScale
+                    val trailTop = top + (shape.height - trailHeight) / 2f
+                    // The thread is the last of the liquid holding on: it exists only while the
+                    // two are apart, and it is gone before they are far apart.
+                    val trailIsLeft = trailLeft + trailWidth <= bodyLeft
+                    val gapStart = if (trailIsLeft) trailLeft + trailWidth else bodyLeft + bodyWidth
+                    val gapEnd = if (trailIsLeft) bodyLeft else trailLeft
+                    val gap = gapEnd - gapStart
+                    val reach = shape.height * BridgeReach
+                    val thread = if (gap > 0.5f && gap < reach) trailHeight * (1f - gap / reach) else 0f
+                    if (thread > 0.5f) {
+                        PillBlob(
+                            left = gapStart,
+                            top = top + (shape.height - thread) / 2f,
+                            width = gap,
+                            height = thread,
+                            elevation = 0.dp,
+                        )
+                    }
+                    PillBlob(trailLeft, trailTop, trailWidth, trailHeight, shadow)
+                    PillBlob(bodyLeft, top, bodyWidth, shape.height, shadow)
                 }
                 Row(
                     modifier = Modifier
@@ -412,3 +435,34 @@ fun FloatingBottomNavBarItem(
         }
     }
 }
+
+/**
+ * One blob of the pill: a stadium on the container's light, lifted by its shadow.
+ *
+ * Drawn as a layer of its own rather than as an item's background, because two of them exist at
+ * once - a body and a bead that has not caught up yet - and that is the whole liquid effect.
+ */
+@Composable
+private fun PillBlob(left: Float, top: Float, width: Float, height: Float, elevation: Dp) {
+    if (width <= 0f || height <= 0f) return
+    val density = LocalDensity.current
+    Box(
+        Modifier
+            .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+            .size(
+                width = with(density) { width.toDp() },
+                height = with(density) { height.toDp() },
+            )
+            .graphicsLayer {
+                shape = FloatingBarShape
+                clip = true
+                shadowElevation = elevation.toPx()
+            }
+            .background(MaterialTheme.colorScheme.secondaryContainer, FloatingBarShape),
+    )
+}
+
+/** One axis of the pill, animated, so the body and the bead are drawn by the same rule. */
+@Composable
+private fun pillAxis(target: Float, spec: AnimationSpec<Float>, label: String): Float =
+    animateFloatAsState(targetValue = target, animationSpec = spec, label = label).value
