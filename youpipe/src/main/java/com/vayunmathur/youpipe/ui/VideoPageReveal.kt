@@ -2,6 +2,7 @@ package com.vayunmathur.youpipe.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
@@ -22,4 +23,11 @@ internal object VideoPageReveal {
      * the two windows looking like one window and looking like two.
      */
     var aspect by mutableFloatStateOf(16f / 9f)
+
+    /**
+     * Whether the page's player has painted anything yet. The way in has the same problem as the
+     * way out, in reverse: a surface takes a moment to arrive, and a black rectangle where the
+     * video is going to be is the same hole the fold used to end in.
+     */
+    var rendered by mutableStateOf(false)
 }

@@ -26,7 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
@@ -77,6 +79,22 @@ fun VideoPlayer(
     // measured there is nothing to publish and the default holds.
     LaunchedEffect(pb.aspectRatio) {
         if (pb.aspectRatio > 0f) VideoPageReveal.aspect = pb.aspectRatio
+    }
+    // The poster in front of the picture stands there until this says otherwise; a player that
+    // has just been handed a controller has not painted anything.
+    DisposableEffect(pb.controller) {
+        VideoPageReveal.rendered = false
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                VideoPageReveal.rendered = true
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                VideoPageReveal.rendered = false
+            }
+        }
+        pb.controller?.addListener(listener)
+        onDispose { pb.controller?.removeListener(listener) }
     }
     val vs = rememberVideoPlayerViewState(
         ypvm, videoInfo, pb.currentVideoStream, pb.aspectRatio, pb.controller, pb.isPlaying,

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import kotlinx.coroutines.flow.first
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -29,6 +33,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ExternalIntents
@@ -334,6 +340,23 @@ fun VideoPage(
                             isFullscreen = fullscreen
                             fullscreenFromRotation = false
                             autoFullscreenSuppressed = !fullscreen && isLandscape
+                        }
+                        // The way in, as the corner does it the other way round: the video's own
+                        // poster until its picture arrives, then the picture fades in over it. A
+                        // page opened on a black rectangle pops just as loudly as a corner that
+                        // arrives a second late.
+                        val posterAlpha by animateFloatAsState(
+                            targetValue = if (VideoPageReveal.rendered) 0f else 1f,
+                            animationSpec = tween(180),
+                        )
+                        if (posterAlpha > 0.01f) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context).data(data.thumbnailURL).build(),
+                                contentDescription = null,
+                                modifier = Modifier.matchParentSize()
+                                    .graphicsLayer { alpha = posterAlpha },
+                                contentScale = ContentScale.Crop,
+                            )
                         }
                     }
                 }
