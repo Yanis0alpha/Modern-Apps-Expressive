@@ -2,11 +2,16 @@ package com.vayunmathur.library.util
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,12 +36,24 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import kotlin.math.abs
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -151,6 +168,9 @@ private val FloatingBarShape = RoundedCornerShape(percent = 50)
 /** How far the floating pill is lifted off the window's bottom edge. */
 val FloatingBarBottomLift = 8.dp
 
+/** The shadow under a pill that is being carried: the bar's own, a little louder. */
+private val CarriedShadow = 10.dp
+
 /**
  * [BottomNavBar] as a floating pill: the same items at the same [BottomNavBarHeight], inset
  * from the window edges and lifted on a shadow instead of spanning the full width.
@@ -169,28 +189,62 @@ val FloatingBarBottomLift = 8.dp
 
 @Composable
 fun FloatingBottomNavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-            // Air under the pill: sitting straight on the window's edge reads as glued to it,
-            // and on gesture navigation the inset is barely there at all.
-            .padding(bottom = FloatingBarBottomLift)
-            .padding(horizontal = BottomNavBarFloatingMargin)
-            .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
-            .clip(FloatingBarShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Row(
-            modifier = Modifier
+    val bar = remember { FloatingBarState() }
+    val haptics = LocalHapticFeedback.current
+    CompositionLocalProvider(LocalFloatingBarState provides bar) {
+        Box(
+            modifier
                 .fillMaxWidth()
-                .height(BottomNavBarHeight)
-                .padding(horizontal = 6.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                // Air under the pill: sitting straight on the window's edge reads as glued to it,
+                // and on gesture navigation the inset is barely there at all.
+                .padding(bottom = FloatingBarBottomLift)
+                .padding(horizontal = BottomNavBarFloatingMargin)
+                .shadow(elevation = 6.dp, shape = FloatingBarShape, clip = false)
+                .clip(FloatingBarShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BottomNavBarHeight)
+                    .padding(horizontal = 6.dp)
+                    .selectableGroup()
+                    // The one gesture a tab bar did not have: press the selected pill and it comes
+                    // off the row, carried under the finger, and lands on whichever tab it is let
+                    // go over. Nothing is consumed until the long press fires, so a plain tap is
+                    // still the item's own.
+                    .pointerInput(bar) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { at ->
+                                // Only the pill in the bar can be picked up: a long press on an
+                                // unselected icon has nothing to carry and must do nothing.
+                                if (bar.grab(at.x)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                            },
+                            onDrag = { change, amount ->
+                                if (bar.dragging) {
+                                    bar.move(
+                                        by = amount.x,
+                                        onTargetChanged = {
+                                            haptics.performHapticFeedback(
+                                                HapticFeedbackType.SegmentFrequentTick,
+                                            )
+                                        },
+                                    )
+                                    change.consume()
+                                }
+                            },
+                            onDragEnd = { bar.release()?.invoke() },
+                            onDragCancel = { bar.cancel() },
+                        )
+                    },
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
 
@@ -214,8 +268,50 @@ fun FloatingBottomNavBarItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val scheme = MaterialTheme.motionScheme
+    val bar = LocalFloatingBarState.current
+    // One key for the item's whole life: the bar's map of places is keyed by it, and a new name or
+    // a new selection must move the same entry, not add another.
+    val key = remember { Any() }
+    if (bar != null) {
+        SideEffect {
+            bar.clicks[key] = onClick
+            // Selection can change without the item changing size - an icon-only tab does not
+            // grow a label - so the bar is told here as well as from the layout pass, or it would
+            // refuse to pick up a pill it no longer believes is the selected one.
+            bar.slots[key]?.let { here -> if (here.selected != selected) bar.slots[key] = here.copy(selected = selected) }
+        }
+        DisposableEffect(bar, key) {
+            onDispose {
+                bar.slots.remove(key)
+                bar.clicks.remove(key)
+            }
+        }
+    }
+    // The pill in the hand. While it is held it follows the finger with no easing at all - a pill
+    // that lags behind the thumb does not read as held - and the moment it is let go the target
+    // becomes home, so the spring carries it back from wherever it was left.
+    val carriedOffset = bar?.let { state ->
+        if (state.grabbed == key && state.dragging) state.centre - state.grabCentre else null
+    }
+    val carried = carriedOffset != null
+    val offset by animateFloatAsState(
+        targetValue = carriedOffset ?: 0f,
+        animationSpec = if (carried) {
+            snap()
+        } else {
+            spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "floating-bar-carried-offset",
+    )
+    // The tab the pill is over says so while it is over it, so where it will land is never a
+    // guess: the same container, faint, waiting to be filled.
+    val overTarget = bar != null && bar.dragging && bar.target == key && !carried
     val container by animateColorAsState(
-        targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
+        targetValue = when {
+            selected -> colors.secondaryContainer
+            overTarget -> colors.secondaryContainer.copy(alpha = 0.4f)
+            else -> Color.Transparent
+        },
         animationSpec = scheme.defaultEffectsSpec(),
     )
     val content by animateColorAsState(
@@ -225,6 +321,41 @@ fun FloatingBottomNavBarItem(
     CompositionLocalProvider(LocalContentColor provides content) {
         Row(
             modifier = Modifier
+                // Over its neighbours while carried: a pill passing under an icon would read as
+                // the icon on top of the thing the finger is holding.
+                .zIndex(if (carried) 1f else 0f)
+                .graphicsLayer {
+                    translationX = offset
+                    // Pushed past either end, the pill gives instead of stopping dead: it grows
+                    // away from the end it is pressed against, so the bar ends in an elastic.
+                    val over = if (carried) bar?.overStretch ?: 0f else 0f
+                    // And carried, it is over the bar rather than in it: a little larger, and
+                    // casting a shadow the bar's own surface does not.
+                    val lift = if (carried) PillLift else 1f
+                    scaleX = lift * (1f + abs(over) * PillOverStretch)
+                    scaleY = lift
+                    transformOrigin = TransformOrigin(if (over > 0f) 0f else 1f, 0.5f)
+                    shape = FloatingBarShape
+                    clip = true
+                    shadowElevation = if (carried) CarriedShadow.toPx() else 0f
+                }
+                .then(
+                    if (bar == null) {
+                        Modifier
+                    } else {
+                        // The layout position, not the drawn one: the bar has to know where the
+                        // tab lives, not where the finger has taken it.
+                        Modifier.onGloballyPositioned { coordinates ->
+                            val left = coordinates.positionInParent().x
+                            val here = FloatingBarSlot(
+                                left = left,
+                                right = left + coordinates.size.width,
+                                selected = selected,
+                            )
+                            if (bar.slots[key] != here) bar.slots[key] = here
+                        }
+                    }
+                )
                 .clip(FloatingBarShape)
                 .background(container)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
