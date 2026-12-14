@@ -45,8 +45,14 @@ curl -sSLo tools.zip https://dl.google.com/android/repository/commandlinetools-l
 unzip -q tools.zip && rm tools.zip && mv cmdline-tools latest
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 yes | sdkmanager --licenses > /dev/null
-sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
-  "ndk;29.0.14206865" "cmake;3.22.1"
+for pkg in "platform-tools" "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.22.1"; do
+  sdkmanager --install "$pkg" > /dev/null || echo "pas encore installé : $pkg"
+done
+# La plateforme n'a pas toujours le nom qu'on croit (API 37.1 est un niveau mineur, publié
+# parfois seulement dans le canal 3) : on tente, et sinon Gradle la prendra seule.
+sdkmanager --install "platforms;android-37" > /dev/null 2>&1 \
+  || sdkmanager --install --channel=3 "platforms;android-37.1" > /dev/null 2>&1 \
+  || echo "plateforme 37 : voir 0.f, ou laisser Gradle la télécharger"
 sdkmanager --list_installed
 ```
 
@@ -120,9 +126,14 @@ if [ ! -d "$ANDROID_HOME/platform-tools" ]; then
   curl -sSLo tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
   unzip -q tools.zip && rm tools.zip && mv cmdline-tools latest
   yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
-    "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
-    "ndk;29.0.14206865" "cmake;3.22.1" > /dev/null
+  SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+  for pkg in "platform-tools" "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.22.1"; do
+    "$SDKMANAGER" --install "$pkg" > /dev/null || echo "pas encore installé : $pkg"
+  done
+  # Nom de paquet variable pour la plateforme ; repli canary, puis Gradle s'en charge.
+  "$SDKMANAGER" --install "platforms;android-37" > /dev/null 2>&1 \
+    || "$SDKMANAGER" --install --channel=3 "platforms;android-37.1" > /dev/null 2>&1 \
+    || echo "plateforme 37 : Gradle la téléchargera"
 fi
 
 if [ ! -x "$CARGO_HOME/bin/rustup" ]; then
@@ -146,6 +157,35 @@ python3 -c "from google.colab import files; files.download('/content/Modern-Apps
 
 Compte **25 à 40 min** la première fois (SDK + NDK ~3 Go, Rust, distribution Gradle), **4 min**
 ensuite.
+
+### 0.f « Failed to find package 'platforms;android-37' »
+
+C'est le seul paquet dont le nom bouge : `sdkmanager` ne le trouve pas, mais tout le reste
+(platform-tools, build-tools, NDK, cmake) s'installe. Deux commandes pour voir le nom réel :
+
+```bash
+export ANDROID_HOME=/content/android-sdk ANDROID_SDK_ROOT=/content/android-sdk
+SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+"$SDKMANAGER" --list | grep -i "platforms;android-3"
+"$SDKMANAGER" --list --channel=3 | grep -i "platforms;android-37"
+```
+
+Le premier cherche dans le canal stable, le second dans le **canal 3 (canary)** — les API en
+préversion et les niveaux mineurs (`36.1`, `37.1`…) vivent souvent là. Installe ce que la liste
+affiche, tel quel :
+
+```bash
+"$SDKMANAGER" --install --channel=3 "platforms;android-37.1"
+```
+
+Ou, plus simple : **ne l'installe pas du tout**. Les licences sont acceptées, donc Gradle télécharge
+lui-même le composant manquant au moment du build (`platforms`, `build-tools`, `ndk`). Relance
+directement le bloc de la section 1 : s'il manque vraiment quelque chose, Gradle le dit avec le nom
+exact du paquet dans son message d'erreur.
+
+Pour compiler contre un autre niveau pendant que la 37.1 n'est pas disponible, on peut aussi
+descendre temporairement `compileSdk` — mais ça se décide avec l'agent, pas tout seul : une partie
+du code utilise des API récentes.
 
 ---
 
@@ -205,6 +245,8 @@ etc.). C'est presque toujours un import manquant de mon côté, ça se corrige e
 Les autres cas courants :
 
 - **`SDK location not found`** → les `export` n'ont pas été pris : relance le bloc entier.
+- **`Failed to find package 'platforms;android-37'`** → voir **0.f** : c'est un nom de paquet, pas
+  une panne. Le reste de l'outillage est installé, et Gradle peut prendre la plateforme seul.
 - **`OutOfMemoryError` / daemon tué** → ajoute `-Xmx6g` à la place de `-Xmx4g`, et vérifie que
   `./gradlew --stop` a bien tourné avant.
 - **`BUILD FAILED` sans aucune ligne `e:`** → filtre trop strict : relance avec
