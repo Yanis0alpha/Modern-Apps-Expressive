@@ -8,6 +8,9 @@ quoi faire quand ça casse, et de quoi relancer une session d'agent à froid.
 - Module / tâche : `:youpipe:assembleDev` → `youpipe/build/outputs/apk/dev/youpipe-dev.apk`
 - Cible : Android 9 / One UI 1, 32 bits (`armv7`), `compileSdk 37.1`
 
+> **Sur téléphone** : va directement à la **section 6** — les mêmes commandes, découpées en
+> cellules courtes, une par action, faciles à copier au doigt.
+
 ---
 
 ## 0. Préparer une VM neuve (une seule fois)
@@ -294,3 +297,97 @@ Colle ce bloc à un nouvel agent, il a tout le contexte nécessaire :
 - Le hash attendu est celui du **dernier commit poussé** ; il change à chaque manche, c'est normal.
 - `:youpipe:metadata` n'est pas compilé (il ne sert qu'à la fiche du magasin).
 - `assembleDev` produit la variante `dev` : c'est celle qu'on installe sur le téléphone.
+
+---
+
+## 6. Téléphone : une cellule par action
+
+Colab ne garde pas les variables d'une cellule à l'autre, donc la première cellule écrit un
+`/content/env.sh` et **toutes les autres commencent par le lire**. Chaque cellule est courte : on
+copie, on lance, on regarde une ou deux lignes de sortie.
+
+### Cellule 1 — l'environnement (une fois par VM)
+
+```bash
+cat > /content/env.sh <<'EOF'
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export ANDROID_HOME=/content/android-sdk ANDROID_SDK_ROOT=/content/android-sdk
+export CARGO_HOME=/content/rust/cargo RUSTUP_HOME=/content/rust/rustup
+export GRADLE_USER_HOME=/content/gradle-home
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$CARGO_HOME/bin:$PATH"
+EOF
+ln -sfn /content/rust/cargo /root/.cargo; ln -sfn /content/rust/rustup /root/.rustup
+source /content/env.sh && java -version && echo ENV-OK
+```
+
+Doit afficher `openjdk version "21…"` puis `ENV-OK`.
+
+### Cellule 2 — le dépôt (une fois)
+
+```bash
+cd /content
+[ -d Modern-Apps-Expressive ] || git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
+cd Modern-Apps-Expressive && git log --oneline -1 && echo DEPOT-OK
+```
+
+### Cellule 3 — le nom de la plateforme
+
+```bash
+source /content/env.sh
+sdkmanager --list 2>/dev/null | grep -i "platforms;android-3"
+sdkmanager --list --channel=3 2>/dev/null | grep -i "platforms;android-37"
+```
+
+Une ou deux lignes doivent apparaître, du genre `platforms;android-37.1`. Retiens le nom exact :
+c'est lui qu'on installe dans la cellule 4.
+
+### Cellule 4 — installer ce qui manque
+
+```bash
+source /content/env.sh
+sdkmanager --install --channel=3 "platforms;android-37.1"
+sdkmanager --list_installed | grep -E "platforms|ndk|build-tools"
+```
+
+Remplace le nom par celui de la cellule 3 si besoin. Le `grep` final doit montrer la plateforme, le
+NDK et les build-tools.
+
+### Cellule 5 — construire
+
+```bash
+source /content/env.sh
+cd /content/Modern-Apps-Expressive
+git fetch origin && git reset --hard origin/arena/e312d6ea-modern-apps-expressive
+git log --oneline -1
+./gradlew --stop
+./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
+  -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \
+  :youpipe:assembleDev 2>&1 | grep -E "^e: |FAILURE|BUILD |What went wrong|Failed to (install|find)" | head -20
+```
+
+La sortie est filtrée exprès : soit `BUILD SUCCESSFUL`, soit une ou deux lignes qui disent quoi
+faire. Si une ligne dit `Failed to install the following Android SDK packages`, elle contient le nom
+du paquet — colle-le dans la cellule 4.
+
+### Cellule 6 — télécharger l'APK
+
+```python
+from google.colab import files
+files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/youpipe-dev.apk')
+```
+
+### Cellule 7 — tout vérifier d'un coup (si un doute)
+
+```bash
+source /content/env.sh
+which java cargo sdkmanager
+java -version 2>&1 | head -1
+rustup target list --installed --toolchain 1.97.0
+sdkmanager --list_installed | grep -E "platforms|ndk|build-tools" 
+ls -l /content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/ 2>/dev/null
+```
+
+Six lignes au plus : Java, cargo, sdkmanager, les cibles Rust, les paquets SDK, et si l'APK existe
+déjà.
+
+---
