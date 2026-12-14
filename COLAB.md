@@ -306,9 +306,15 @@ Colab ne garde pas les variables d'une cellule à l'autre, donc la première cel
 `/content/env.sh` et **toutes les autres commencent par le lire**. Chaque cellule est courte : on
 copie, on lance, on regarde une ou deux lignes de sortie.
 
+> **Format notebook :** un notebook lit une cellule comme du Python. Pour y coller du shell, mets
+> **`%%bash` en première ligne de la cellule** : tout ce qui suit est alors exécuté par bash. C'est
+> ce qui est écrit dans les cellules ci-dessous — garde la première ligne. (Équivalent : préfixer
+> chaque ligne par `!`, mais c'est plus long à corriger à la main.)
+
 ### Cellule 1 — l'environnement (une fois par VM)
 
 ```bash
+%%bash
 cat > /content/env.sh <<'EOF'
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export ANDROID_HOME=/content/android-sdk ANDROID_SDK_ROOT=/content/android-sdk
@@ -325,6 +331,7 @@ Doit afficher `openjdk version "21…"` puis `ENV-OK`.
 ### Cellule 2 — le dépôt (une fois)
 
 ```bash
+%%bash
 cd /content
 [ -d Modern-Apps-Expressive ] || git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
 cd Modern-Apps-Expressive && git log --oneline -1 && echo DEPOT-OK
@@ -333,6 +340,7 @@ cd Modern-Apps-Expressive && git log --oneline -1 && echo DEPOT-OK
 ### Cellule 3 — le nom de la plateforme
 
 ```bash
+%%bash
 source /content/env.sh
 sdkmanager --list 2>/dev/null | grep -i "platforms;android-3"
 sdkmanager --list --channel=3 2>/dev/null | grep -i "platforms;android-37"
@@ -344,6 +352,7 @@ c'est lui qu'on installe dans la cellule 4.
 ### Cellule 4 — installer ce qui manque
 
 ```bash
+%%bash
 source /content/env.sh
 sdkmanager --install --channel=3 "platforms;android-37.1"
 sdkmanager --list_installed | grep -E "platforms|ndk|build-tools"
@@ -355,6 +364,7 @@ NDK et les build-tools.
 ### Cellule 5 — construire
 
 ```bash
+%%bash
 source /content/env.sh
 cd /content/Modern-Apps-Expressive
 git fetch origin && git reset --hard origin/arena/e312d6ea-modern-apps-expressive
@@ -379,6 +389,7 @@ files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/yo
 ### Cellule 7 — tout vérifier d'un coup (si un doute)
 
 ```bash
+%%bash
 source /content/env.sh
 which java cargo sdkmanager
 java -version 2>&1 | head -1
