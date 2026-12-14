@@ -21,6 +21,16 @@ internal val MiniPlayerMaxSide = 280.dp
 /** How far down the corner has to be dragged before letting go closes it. */
 internal val MiniPlayerDismissDistance = 56.dp
 
+/**
+ * How far up it has to be carried before letting go opens the video again.
+ *
+ * Further than the dismiss distance on purpose: the corner can be parked anywhere in the window,
+ * so a small lift is someone moving their window, and only a decisive pull upwards is someone
+ * asking for the video back. Let go short of this and the window simply settles where it was let
+ * go, exactly as it always did.
+ */
+internal val MiniPlayerOpenDistance = 110.dp
+
 /** How far past the dismiss point the corner may be dragged down while the finger is still on it. */
 private const val MiniPlayerDragDownCap = 3f
 
@@ -43,9 +53,10 @@ private enum class Mode { None, Move, Resize }
  *
  * | finger | means |
  * | --- | --- |
- * | tap | show or hide the controls |
+ * | tap | play or pause, as a tap on any picture does |
  * | drag | free: the window follows the finger in every direction, then settles on the nearer edge |
  * | drag down, then let go | past [MiniPlayerDismissDistance] it closes instead of settling |
+ * | drag up, then let go | past [MiniPlayerOpenDistance] the video opens again, full screen |
  * | long press, then drag | resize, away from the anchored corner or towards it |
  *
  * The state it moves is handed in rather than captured, so the gesture keeps working across
@@ -58,14 +69,15 @@ internal fun Modifier.cornerGestures(
     liftY: Animatable<Float, AnimationVector1D>,
     dragY: Animatable<Float, AnimationVector1D>,
     sizeScale: MutableState<Float>,
-    controlsVisible: MutableState<Boolean>,
     onRight: MutableState<Boolean>,
     widthPx: State<Float>,
     maxX: State<Float>,
     /** The highest the window may be carried, as a negative translationY. */
     minY: State<Float>,
     scope: CoroutineScope,
+    onTap: () -> Unit,
     onClose: () -> Unit,
+    onOpen: () -> Unit,
 ): Modifier = pointerInput(gestureKey) {
     // Let go of anywhere and it flies to the nearer side edge - and, on the right, lifts clear of
     // the search button - while whatever height the finger left it at unwinds.
@@ -92,6 +104,7 @@ internal fun Modifier.cornerGestures(
         val slop = viewConfiguration.touchSlop
         val longPressMs = viewConfiguration.longPressTimeoutMillis
         val dismissAt = MiniPlayerDismissDistance.toPx()
+        val openAt = MiniPlayerOpenDistance.toPx()
         val minWidthPx = MiniPlayerMinSide.toPx()
         val maxWidthPx = MiniPlayerMaxSide.toPx()
         while (true) {
@@ -99,11 +112,13 @@ internal fun Modifier.cornerGestures(
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if (!change.pressed) {
                 when (mode) {
-                    Mode.None -> controlsVisible.value = !controlsVisible.value
-                    Mode.Move -> if (dragY.value > dismissAt) {
-                        onClose()
-                    } else {
-                        settle()
+                    Mode.None -> onTap()
+                    Mode.Move -> when {
+                        dragY.value > dismissAt -> onClose()
+                        // Upwards is the way back into the video: the same drag that folds the
+                        // screen down to the corner, read the other way.
+                        dragY.value < -openAt -> onOpen()
+                        else -> settle()
                     }
                     Mode.Resize -> Unit
                 }

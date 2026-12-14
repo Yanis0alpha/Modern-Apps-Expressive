@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,8 +42,6 @@ import com.google.common.util.concurrent.MoreExecutors
 import androidx.compose.ui.layout.ContentScale
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.util.BottomNavBarFloatingMargin
 import com.vayunmathur.library.util.BottomNavBarHeight
@@ -64,8 +63,13 @@ private const val ExitTransitionMillis = 200L
 /** The longest a poster may stand in for a picture that has not arrived. */
 private const val PosterTimeoutMillis = 1_500L
 
-/** How long the controls stay up after the corner is tapped. */
-private const val ControlsMillis = 4_000L
+/**
+ * The window's own corner and edge. A small window that is a crop of another screen reads as a
+ * preview; a hairline and a little more rounding make it read as a window sitting on the page.
+ */
+private val MiniPlayerCorner = 16.dp
+private val MiniPlayerBorder = 1.dp
+private const val MiniPlayerBorderAlpha = 0.16f
 
 /**
  * The corner's long edge at rest. The short one follows the video: a landscape video gets a wide,
@@ -135,16 +139,13 @@ fun MiniPlayer(
     // see below: black there is the fold ending in a hole.
     var rendered by remember { mutableStateOf(false) }
     var aspectRatio by remember { mutableStateOf(DefaultAspectRatio) }
-    val controlsVisibleState = remember { mutableStateOf(false) }
-    var controlsVisible by controlsVisibleState
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 item = mediaItem
-                // The controls were for the video that has just been replaced, and so was the
-                // picture: the new one has not drawn anything yet.
-                controlsVisible = false
+                // The picture was for the video that has just been replaced: the new one has not
+                // drawn anything yet.
                 rendered = false
             }
 
@@ -255,13 +256,6 @@ fun MiniPlayer(
     val canGoNext = videoState.videoID == videoID && related.isNotEmpty()
     val canGoPrevious = PlaybackHandoff.cornerHistoryCount > 0
 
-    LaunchedEffect(controlsVisible) {
-        if (controlsVisible) {
-            delay(ControlsMillis)
-            controlsVisible = false
-        }
-    }
-
     Box(
         modifier = modifier
             .size(width = width, height = height)
@@ -269,8 +263,9 @@ fun MiniPlayer(
                 translationX = offsetX.value
                 translationY = liftY.value + dragY.value
             }
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(MiniPlayerCorner))
             .background(Color.Black)
+            .border(MiniPlayerBorder, Color.White.copy(alpha = MiniPlayerBorderAlpha), RoundedCornerShape(MiniPlayerCorner))
             // One gesture for the three things a finger can mean here; see cornerGestures.
             .cornerGestures(
                 gestureKey = videoID,
@@ -278,13 +273,26 @@ fun MiniPlayer(
                 liftY = liftY,
                 dragY = dragY,
                 sizeScale = sizeScaleState,
-                controlsVisible = controlsVisibleState,
                 onRight = onRightState,
                 widthPx = widthPxState,
                 maxX = maxXState,
                 minY = minYState,
                 scope = scope,
+                // A tap on the picture is play or pause, everywhere else it is: the controls are
+                // already on the window, so there is nothing to reveal.
+                onTap = {
+                    if (player.isPlaying) player.pause() else player.play()
+                },
                 onClose = { player.stop() },
+                // Pulled up, the video opens again - into the page's fold, which starts folded
+                // into the corner. The corner it has to start from is the one the window was let
+                // go at, not the one it would have rested at: without that, a window carried up
+                // would open from somewhere else and the pull would end in a jump.
+                onOpen = {
+                    VideoPageReveal.openLiftX = offsetX.value
+                    VideoPageReveal.openLiftY = liftY.value + dragY.value
+                    backStack.add(Route.VideoPage(videoID))
+                },
             )
     ) {
         key(settled) {
@@ -314,39 +322,29 @@ fun MiniPlayer(
                 )
             }
         }
-        if (controlsVisible) {
-            MiniPlayerControls(
-                playing = isPlaying,
-                canGoPrevious = canGoPrevious,
-                canGoNext = canGoNext,
-                onPrevious = {
-                    PlaybackHandoff.popCornerVideo()?.let { previous ->
-                        PlaybackHandoff.pushCornerVideo(videoID)
-                        scope.launch { playInCorner(ypvm, player, previous) }
-                    }
-                },
-                onPlayPause = {
-                    if (player.isPlaying) player.pause() else player.play()
-                },
-                onNext = {
-                    // The same rule the television remote uses: forward is the first related
-                    // video, and there is no forward when there is none.
-                    related.firstOrNull()?.let { next ->
-                        PlaybackHandoff.pushCornerVideo(videoID)
-                        scope.launch { playInCorner(ypvm, player, next.videoID) }
-                    }
-                },
-                onExpand = { backStack.add(Route.VideoPage(videoID)) },
-                modifier = Modifier.matchParentSize(),
-            )
-        }
-        if (!controlsVisible) {
-            IconButton(
-                onClick = { player.stop() },
-                modifier = Modifier.align(Alignment.TopEnd).size(32.dp),
-            ) {
-                IconClose(Modifier.size(16.dp))
-            }
-        }
+        MiniPlayerControls(
+            playing = isPlaying,
+            canGoPrevious = canGoPrevious,
+            canGoNext = canGoNext,
+            onPrevious = {
+                PlaybackHandoff.popCornerVideo()?.let { previous ->
+                    PlaybackHandoff.pushCornerVideo(videoID)
+                    scope.launch { playInCorner(ypvm, player, previous) }
+                }
+            },
+            onPlayPause = {
+                if (player.isPlaying) player.pause() else player.play()
+            },
+            onNext = {
+                // The same rule the television remote uses: forward is the first related
+                // video, and there is no forward when there is none.
+                related.firstOrNull()?.let { next ->
+                    PlaybackHandoff.pushCornerVideo(videoID)
+                    scope.launch { playInCorner(ypvm, player, next.videoID) }
+                }
+            },
+            onClose = { player.stop() },
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }

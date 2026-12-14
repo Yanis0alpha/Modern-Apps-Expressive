@@ -6,29 +6,41 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.IconFullscreen
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSkipNext
 import com.vayunmathur.library.ui.IconSkipPrevious
 
+/** How tall the strip of controls is: a finger's target, and no more of the picture than that. */
+private val ControlsHeight = 34.dp
+
+/** The size of the glyphs inside it. */
+private val ControlsGlyph = 17.dp
+
 /**
- * The corner's controls, shown by tapping it: the video before, play/pause, the video after, and
- * the full screen.
+ * The little window's controls, always there: play or pause on the left, the videos either side of
+ * this one, and close on the right.
  *
- * Four cells over the picture rather than a bar under it - a bar would make the corner taller than
- * its video. Each cell takes an equal share of the width, so the same row fits a wide landscape
- * corner and a narrow vertical one without measuring anything.
+ * They used to arrive on a tap and leave again a few seconds later, which made the window look
+ * like a picture rather than like something you can act on - and made the window's own state
+ * (playing? what next?) something you had to ask for. A small window with its controls on it
+ * answers all of that at a glance, and a tap on the picture is free to be what a tap on a picture
+ * means everywhere else.
  *
- * The buttons are deliberately quiet when they cannot do anything: there is no video before the
- * first one of a session, and no related video for a last one.
+ * The strip is a scrim rather than a bar: it fades into the picture from below, so the window
+ * keeps the picture's own shape - which is also what lets the full screen fold into it and land
+ * on exactly the same rectangle.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -39,61 +51,64 @@ internal fun MiniPlayerControls(
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    onExpand: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(enabled = canGoPrevious, onClick = onPrevious),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .height(ControlsHeight)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.45f to Color.Black.copy(alpha = 0.35f),
+                        1f to Color.Black.copy(alpha = 0.72f),
+                    )
+                ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconSkipPrevious(
-                Modifier.size(16.dp).alpha(if (canGoPrevious) 1f else DisabledAlpha),
-                tint = Color.White,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(onClick = onPlayPause),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (playing) {
-                IconPause(Modifier.size(16.dp), tint = Color.White)
-            } else {
-                IconPlay(Modifier.size(16.dp), tint = Color.White)
+            ControlCell(enabled = true, onClick = onPlayPause) {
+                if (playing) {
+                    IconPause(Modifier.size(ControlsGlyph), tint = Color.White)
+                } else {
+                    IconPlay(Modifier.size(ControlsGlyph), tint = Color.White)
+                }
+            }
+            ControlCell(enabled = canGoPrevious, onClick = onPrevious) {
+                IconSkipPrevious(
+                    Modifier.size(ControlsGlyph).alpha(if (canGoPrevious) 1f else DisabledAlpha),
+                    tint = Color.White,
+                )
+            }
+            ControlCell(enabled = canGoNext, onClick = onNext) {
+                IconSkipNext(
+                    Modifier.size(ControlsGlyph).alpha(if (canGoNext) 1f else DisabledAlpha),
+                    tint = Color.White,
+                )
+            }
+            ControlCell(enabled = true, onClick = onClose) {
+                IconClose(Modifier.size(ControlsGlyph), tint = Color.White)
             }
         }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(enabled = canGoNext, onClick = onNext),
-            contentAlignment = Alignment.Center,
-        ) {
-            IconSkipNext(
-                Modifier.size(16.dp).alpha(if (canGoNext) 1f else DisabledAlpha),
-                tint = Color.White,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(onClick = onExpand),
-            contentAlignment = Alignment.Center,
-        ) {
-            IconFullscreen(Modifier.size(16.dp), tint = Color.White)
-        }
+    }
+}
+
+/** One button's share of the strip: an equal quarter, whatever shape the window is. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.ControlCell(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        icon()
     }
 }
 

@@ -30,4 +30,14 @@ internal object VideoPageReveal {
      * video is going to be is the same hole the fold used to end in.
      */
     var rendered by mutableStateOf(false)
+
+    /**
+     * Where the little window was when it was pulled open, in pixels from where it usually rests.
+     *
+     * A window carried somewhere and then opened cannot be replaced by a page that starts at the
+     * window's resting place: that is the one thing a fold back out of the corner must not do. The
+     * page is born folded into the corner, so it only has to be told where that corner was.
+     */
+    var openLiftX by mutableFloatStateOf(0f)
+    var openLiftY by mutableFloatStateOf(0f)
 }

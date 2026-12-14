@@ -109,6 +109,9 @@ internal fun MinimizableVideoPage(
         animate(initialValue = reveal, targetValue = 1f, animationSpec = Opening) { value, _ ->
             reveal = value.coerceIn(0f, 1f)
         }
+        // The window it grew out of has been left behind; nothing else needs where it was.
+        VideoPageReveal.openLiftX = 0f
+        VideoPageReveal.openLiftY = 0f
     }
     LaunchedEffect(minimizing) {
         if (!minimizing) return@LaunchedEffect
@@ -126,7 +129,13 @@ internal fun MinimizableVideoPage(
         snapshotFlow { reveal }.collect { VideoPageReveal.progress = it }
     }
     DisposableEffect(Unit) {
-        onDispose { VideoPageReveal.progress = 1f }
+        onDispose {
+            VideoPageReveal.progress = 1f
+            // Nothing is being opened from a window any more; a stale offset would tilt the next
+            // fold by however far that window happened to be.
+            VideoPageReveal.openLiftX = 0f
+            VideoPageReveal.openLiftY = 0f
+        }
     }
 
     // Back folds the page the same way the swipe does; in fullscreen it only leaves fullscreen.
@@ -198,11 +207,15 @@ internal fun MinimizableVideoPage(
                 val playerHeight = size.height
                 val cornerX = CornerMargin.toPx()
                 val cornerY = pageHeight - CornerClearance.toPx() - scale * playerHeight
-                translationX = open * (cornerX - (1f - scale) * pageWidth / 2f)
-                translationY = open * (cornerY - (1f - scale) * playerHeight / 2f)
+                // Born where the little window was let go - usually its resting place, so
+                // usually nothing at all.
+                translationX = open * (cornerX - (1f - scale) * pageWidth / 2f) +
+                    open * VideoPageReveal.openLiftX
+                translationY = open * (cornerY - (1f - scale) * playerHeight / 2f) +
+                    open * VideoPageReveal.openLiftY
                 if (reveal < 1f) {
-                    // The corner's own 12 dp at rest, opening out to the page's 24 dp.
-                    shape = RoundedCornerShape((12f + 12f * reveal).dp)
+                    // The corner's own 16 dp at rest, opening out to the page's 24 dp.
+                    shape = RoundedCornerShape((16f + 8f * reveal).dp)
                     clip = true
                 } else {
                     clip = false
