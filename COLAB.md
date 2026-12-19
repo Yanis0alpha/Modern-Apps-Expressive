@@ -4,12 +4,13 @@ Tout ce qu'il faut pour reconstruire l'APK sans redemander : le bloc à coller, 
 quoi faire quand ça casse, et de quoi relancer une session d'agent à froid.
 
 - Dépôt : `Yanis0alpha/Modern-Apps-Expressive`
-- Branche de travail : **`arena/e312d6ea-modern-apps-expressive`** (jamais une autre)
+- Branche de travail : **`arena/6dcf926c-modern-apps-expressive`** (jamais une autre)
 - Module / tâche : `:youpipe:assembleDev` → `youpipe/build/outputs/apk/dev/youpipe-dev.apk`
 - Cible : Android 9 / One UI 1, 32 bits (`armv7`), `compileSdk 37.1`
 
 > **Sur téléphone** : va directement à la **section 6** — les mêmes commandes, découpées en
-> cellules courtes, une par action, faciles à copier au doigt.
+> cellules courtes, une par action, faciles à copier au doigt. Et si un lien Rust échoue avec
+> « linker … not found », c'est la **section 7** : le NDK, jamais le code.
 
 ---
 
@@ -149,7 +150,7 @@ ln -sfn "$CARGO_HOME" /root/.cargo; ln -sfn "$RUSTUP_HOME" /root/.rustup
 cd /content
 [ -d Modern-Apps-Expressive ] || git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
 cd Modern-Apps-Expressive
-git fetch origin && git reset --hard origin/arena/e312d6ea-modern-apps-expressive
+git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressive
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
@@ -206,7 +207,7 @@ export GRADLE_USER_HOME=/content/gradle-home
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$CARGO_HOME/bin:$PATH"
 ln -sfn /content/rust/cargo /root/.cargo; ln -sfn /content/rust/rustup /root/.rustup
 cd /content/Modern-Apps-Expressive
-git fetch origin && git reset --hard origin/arena/e312d6ea-modern-apps-expressive
+git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressive
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
@@ -267,7 +268,7 @@ Colle ce bloc à un nouvel agent, il a tout le contexte nécessaire :
 
 > Projet **Veyro** (dépôt `Yanis0alpha/Modern-Apps-Expressive`), client YouTube Material 3
 > Expressive en Kotlin/Compose. Travaille **uniquement** sur la branche
-> `arena/e312d6ea-modern-apps-expressive` : commit et push dessus, jamais ailleurs, ne la renomme
+> `arena/6dcf926c-modern-apps-expressive` : commit et push dessus, jamais ailleurs, ne la renomme
 > pas. Lis `COLAB.md` pour la compilation.
 >
 > **Cible** : Android 9 (API 28), One UI 1, armeabi-v7a. Tâche de build `:youpipe:assembleDev`.
@@ -367,7 +368,7 @@ NDK et les build-tools.
 %%bash
 source /content/env.sh
 cd /content/Modern-Apps-Expressive
-git fetch origin && git reset --hard origin/arena/e312d6ea-modern-apps-expressive
+git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressive
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
@@ -401,4 +402,53 @@ ls -l /content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/ 2>/dev/null
 Six lignes au plus : Java, cargo, sdkmanager, les cibles Rust, les paquets SDK, et si l'APK existe
 déjà.
 
+## 7. « linker … not found » : le NDK, pas le code
+
+Symptôme, au fond d'un build qui a l'air de marcher jusque-là :
+
+```
+error: linker `/content/android-sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi28-clang` not found
+error: could not compile `youpipe_extractor` (lib)
+```
+
+Le NDK fournit **un lanceur `clang` par niveau d'API**, et le nom encode le niveau :
+`armv7a-linux-androideabi` + `28` (le `minSdk` de `:youpipe`) + `-clang`. Deux causes possibles.
+
+**a. Le niveau demandé n'existe pas dans ce NDK.** La liste des niveaux change d'une version à
+l'autre et n'est pas la même pour chaque ABI. `RustNative.kt` prend maintenant le niveau **le plus
+haut qui existe sans dépasser** le `minSdk`, et le dit :
+
+```
+rustNativeLib(youpipe_extractor): the NDK has no 28 wrapper for armeabi-v7a; linking against its 29 one.
+```
+
+Cette ligne est normale, pas une erreur.
+
+**b. Le NDK est vide.** Une installation interrompue (cellule coupée, `Broken pipe`) laisse
+`ndk/29.0.14206865` alloué mais **sans `toolchains/`** ; le message devient alors
+`The NDK toolchain is missing: …/bin does not exist`. Vérifier puis réparer, deux cellules :
+
+```bash
+%%bash
+du -sh /content/android-sdk/ndk/* 2>/dev/null
+echo "APIs armv7 : $(ls /content/android-sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin 2>/dev/null | grep -oE '^armv7a-linux-androideabi[0-9]+-clang$' | grep -oE '[0-9]+' | sort -n | tr '\n' ' ')"
+```
+
+```bash
+%%bash
+source /content/env.sh
+rm -rf /content/android-sdk/ndk/29.0.14206865
+echo y | sdkmanager --install "ndk;29.0.14206865" 2>&1 | tail -2
+du -sh /content/android-sdk/ndk/29.0.14206865
+```
+
+Un NDK complet pèse **~2 Go** ; en dessous de 100 Mo c'est un squelette, et la réinstallation est la
+seule sortie. Ne coupe jamais une cellule pendant que `sdkmanager` installe : c'est ce qui crée ce
+genre de squelette, et `Broken pipe` en est souvent la trace dans le log.
+
+Enfin, un rappel qui vaut pour tout ce fichier : **un seul build à la fois**. Deux `./gradlew` sur la
+même VM donnent `Could not write standard input to Gradle build daemon. Broken pipe`, et la coupure
+au milieu d'une installation d'outil casse le NDK comme ci-dessus.
+
 ---
+

@@ -507,8 +507,20 @@ fun Project.rustNativeLib(
             val isWindows = OperatingSystem.current().isWindows
             val exeExt = if (isWindows) ".exe" else ""
             val clangExt = if (isWindows) ".cmd" else ""
-            val clang = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang$clangExt"
-            val clangpp = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang++$clangExt"
+            // The wrappers come one per API level, and the set of levels is neither the same for
+            // every ABI nor stable across NDK releases: r29 ships no armv7 wrapper below 29 while
+            // keeping 21 for arm64. Asking for exactly androidApiLevel turns that into rustc's
+            // "linker '.../armv7a-linux-androideabi28-clang' not found", which blames the link
+            // step instead of the missing toolchain level, so resolve to what the NDK has.
+            val clangApiLevel = ndkClangApiLevel(File(ndkBin), abi.clangPrefix, androidApiLevel, clangExt)
+            if (clangApiLevel != androidApiLevel) {
+                logger.lifecycle(
+                    "rustNativeLib($crate): the NDK has no $androidApiLevel wrapper for ${abi.abiDir}; " +
+                        "linking against its $clangApiLevel one.",
+                )
+            }
+            val clang = "$ndkBin/${abi.clangPrefix}$clangApiLevel-clang$clangExt"
+            val clangpp = "$ndkBin/${abi.clangPrefix}$clangApiLevel-clang++$clangExt"
             val linkerVar = "CARGO_TARGET_${triple.uppercase().replace('-', '_')}_LINKER"
             // Per-crate target (may exist from older isolated builds) and workspace root target
             // (current scheme since Cargo.toml workspace unified to root).
@@ -605,7 +617,7 @@ fun Project.rustNativeLib(
             // (both @Internal on Exec), so they need explicit input properties.
             inputs.property("ndkVersion", NDK_VERSION)
             inputs.property("hostTag", hostTag)
-            inputs.property("androidApiLevel", androidApiLevel)
+            inputs.property("androidApiLevel", clangApiLevel)
             inputs.property("targetRustflags", targetRustflags)
             outputs.file(destSo)
 
@@ -1195,4 +1207,39 @@ private fun Project.splitNativeLoadingTests(self: Project) {
         main.maxParallelForks = parallelForks
         main.dependsOn(nativeName)
     }
+}
+
+/**
+ * The API level to ask the NDK's clang wrapper for, given the [requested] one.
+ *
+ * The NDK generates one `clang` wrapper per supported API level, and that set differs per ABI and
+ * shrinks between releases. Resolve to the highest level at or below [requested] - never above it,
+ * because the .so must not reference a symbol the floor device's libc lacks - and fall back to the
+ * lowest available level when they are all above it, so a minSdk written for arm64 does not make an
+ * armv7 build fail on a level its toolchain never had.
+ *
+ * Both failure modes below name the directory rather than the compiler: an interrupted
+ * `sdkmanager --install "ndk;$NDK_VERSION"` leaves the version allocated but with no toolchain
+ * inside, which is what a rustc "linker ... not found" usually means on a fresh machine.
+ */
+private fun ndkClangApiLevel(binDir: File, clangPrefix: String, requested: Int, clangExt: String): Int {
+    if (!binDir.isDirectory) {
+        throw GradleException(
+            "The NDK toolchain is missing: ${binDir.absolutePath} does not exist. " +
+                "An interrupted install leaves ndk/$NDK_VERSION allocated but empty; delete that " +
+                "directory and re-run: sdkmanager --install \"ndk;$NDK_VERSION\"",
+        )
+    }
+    val suffix = "-clang$clangExt"
+    val levels = binDir.list()?.toList().orEmpty()
+        .filter { it.startsWith(clangPrefix) && it.endsWith(suffix) }
+        .mapNotNull { it.removePrefix(clangPrefix).removeSuffix(suffix).toIntOrNull() }
+        .sorted()
+    if (levels.isEmpty()) {
+        throw GradleException(
+            "No '${clangPrefix}<api>-clang$clangExt' wrapper in ${binDir.absolutePath}: the NDK is " +
+                "incomplete. Re-run: sdkmanager --install \"ndk;$NDK_VERSION\"",
+        )
+    }
+    return levels.lastOrNull { it <= requested } ?: levels.first()
 }
