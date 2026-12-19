@@ -19,6 +19,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,8 +34,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FadeVisibility
@@ -83,6 +84,7 @@ fun VideoPlayer(
     }
     // The poster in front of the picture stands there until this says otherwise; a player that
     // has just been handed a controller has not painted anything.
+    var mediaTransition by remember { mutableIntStateOf(0) }
     DisposableEffect(pb.controller) {
         VideoPageReveal.rendered = false
         val listener = object : Player.Listener {
@@ -92,10 +94,18 @@ fun VideoPlayer(
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 VideoPageReveal.rendered = false
+                mediaTransition++
             }
         }
         pb.controller?.addListener(listener)
         onDispose { pb.controller?.removeListener(listener) }
+    }
+    // A picture can also fail to arrive - a surface the session never took, a stream that stalls -
+    // and a thumbnail frozen over a playing video is a worse lie than a black rectangle. Same
+    // deadline as the corner's poster, and re-armed by every new video.
+    LaunchedEffect(pb.controller, mediaTransition) {
+        delay(PosterTimeoutMillis)
+        VideoPageReveal.rendered = true
     }
     val vs = rememberVideoPlayerViewState(
         ypvm, videoInfo, pb.currentVideoStream, pb.aspectRatio, pb.controller, pb.isPlaying,
@@ -188,10 +198,9 @@ fun VideoPlayer(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PlayerSurface(
+                OwnedPlayerSurface(
                     player = player,
                     modifier = playerModifier.align(Alignment.Center),
-                    surfaceType = SURFACE_TYPE_TEXTURE_VIEW
                 )
             }
         } ?: Box(modifier = Modifier.fillMaxSize().background(Color.Black))

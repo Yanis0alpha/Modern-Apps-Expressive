@@ -30,14 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.compose.ui.layout.ContentScale
 import com.vayunmathur.library.image.ImageRequest
@@ -61,7 +60,7 @@ import kotlinx.coroutines.launch
 private const val ExitTransitionMillis = 200L
 
 /** The longest a poster may stand in for a picture that has not arrived. */
-private const val PosterTimeoutMillis = 1_500L
+internal const val PosterTimeoutMillis = 1_500L
 
 /**
  * The window's own corner and edge. A small window that is a crop of another screen reads as a
@@ -169,6 +168,16 @@ fun MiniPlayer(
             }
         }
         player.addListener(listener)
+        // Whatever made the session audio-only - picture-in-picture, the task being removed while it
+        // played - left the video track switched off, and such a player runs its clock and its sound
+        // while drawing nothing at all. The page switches it back on when a video is opened; a video
+        // can also arrive here without a page being opened, so the corner does the same, or it
+        // inherits a black window with the sound going.
+        if (C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                .build()
+        }
         item = player.currentMediaItem
         playbackState = player.playbackState
         isPlaying = player.isPlaying
@@ -296,11 +305,7 @@ fun MiniPlayer(
             )
     ) {
         key(settled) {
-            PlayerSurface(
-                player = player,
-                modifier = Modifier.matchParentSize(),
-                surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
-            )
+            OwnedPlayerSurface(player = player, modifier = Modifier.matchParentSize())
         }
         // A surface cannot be attached to two screens at once, so for the first moments after the
         // fold the picture is not live yet. A black window there is the hole the fold used to end
