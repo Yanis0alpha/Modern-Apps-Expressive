@@ -50,7 +50,6 @@ import com.vayunmathur.youpipe.platform.PlaybackHandoff
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * How long the video screen's exit takes. The corner waits exactly this long before it builds its
@@ -261,9 +260,6 @@ fun MiniPlayer(
     }
 
     val videoState by ypvm.videoState.collectAsState()
-    val related = videoState.relatedVideos
-    val canGoNext = videoState.videoID == videoID && related.isNotEmpty()
-    val canGoPrevious = PlaybackHandoff.cornerHistoryCount > 0
 
     Box(
         modifier = modifier
@@ -329,24 +325,8 @@ fun MiniPlayer(
         }
         MiniPlayerControls(
             playing = isPlaying,
-            canGoPrevious = canGoPrevious,
-            canGoNext = canGoNext,
-            onPrevious = {
-                PlaybackHandoff.popCornerVideo()?.let { previous ->
-                    PlaybackHandoff.pushCornerVideo(videoID)
-                    scope.launch { playInCorner(ypvm, player, previous) }
-                }
-            },
             onPlayPause = {
                 if (player.isPlaying) player.pause() else player.play()
-            },
-            onNext = {
-                // The same rule the television remote uses: forward is the first related
-                // video, and there is no forward when there is none.
-                related.firstOrNull()?.let { next ->
-                    PlaybackHandoff.pushCornerVideo(videoID)
-                    scope.launch { playInCorner(ypvm, player, next.videoID) }
-                }
             },
             onClose = { player.stop() },
             modifier = Modifier.matchParentSize(),
