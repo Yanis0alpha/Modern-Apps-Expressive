@@ -116,23 +116,35 @@ Relançable à volonté — sur une VM déjà prête elle ne réinstalle rien et
 
 ```bash
 apt-get update -qq
-apt-get install -y -qq openjdk-21-jdk-headless curl unzip git build-essential python3 > /dev/null
+apt-get install -y -qq curl unzip git build-essential python3 > /dev/null 2>&1
 
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export ANDROID_HOME=/content/android-sdk ANDROID_SDK_ROOT=/content/android-sdk
 export CARGO_HOME=/content/rust/cargo RUSTUP_HOME=/content/rust/rustup
 export GRADLE_USER_HOME=/content/gradle-home
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$CARGO_HOME/bin:$PATH"
+
+# Java 21 : toutes les images Colab n'en ont pas, et Gradle 9 refuse un JDK 17. Temurin dans
+# /content survit au redémarrage de la session, contrairement à un paquet apt mal nommé.
+if ! java -version 2>&1 | grep -q '\"21'; then
+  if [ ! -x /content/jdk21/bin/java ]; then
+    echo "JDK 21 : téléchargement…"
+    curl -sSLo /tmp/jdk21.tgz "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse"
+    mkdir -p /content/jdk21 && tar -xzf /tmp/jdk21.tgz -C /content/jdk21 --strip-components=1
+  fi
+  export JAVA_HOME=/content/jdk21
+fi
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$CARGO_HOME/bin:$PATH"
+if [ -n "$JAVA_HOME" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
 
 if [ ! -d "$ANDROID_HOME/platform-tools" ]; then
   mkdir -p "$ANDROID_HOME/cmdline-tools"
   cd "$ANDROID_HOME/cmdline-tools"
   curl -sSLo tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
   unzip -q tools.zip && rm tools.zip && mv cmdline-tools latest
-  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
   SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+  yes | "$SDKMANAGER" --licenses > /dev/null
   for pkg in "platform-tools" "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.22.1"; do
-    "$SDKMANAGER" --install "$pkg" > /dev/null || echo "pas encore installé : $pkg"
+    echo "SDK : $pkg"
+    "$SDKMANAGER" --install "$pkg" > /dev/null || echo "  pas encore installé : $pkg"
   done
   # Nom de paquet variable pour la plateforme ; repli canary, puis Gradle s'en charge.
   "$SDKMANAGER" --install "platforms;android-37" > /dev/null 2>&1 \
@@ -141,11 +153,18 @@ if [ ! -d "$ANDROID_HOME/platform-tools" ]; then
 fi
 
 if [ ! -x "$CARGO_HOME/bin/rustup" ]; then
+  echo "Rust 1.97.0 + cibles Android…"
   curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
   "$CARGO_HOME/bin/rustup" toolchain install 1.97.0 --profile minimal \
     --target aarch64-linux-android --target armv7-linux-androideabi
 fi
 ln -sfn "$CARGO_HOME" /root/.cargo; ln -sfn "$RUSTUP_HOME" /root/.rustup
+
+echo "--- outillages ---"
+java -version 2>&1 | head -1
+echo "rust : $("$CARGO_HOME/bin/rustup" target list --installed --toolchain 1.97.0 | tr '\n' ' ')"
+NDKBIN="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin"
+echo "ndk  : $(du -sh "$ANDROID_HOME/ndk/29.0.14206865" 2>/dev/null | cut -f1)  clang armv7 : $(ls "$NDKBIN" 2>/dev/null | grep -oE '^armv7a-linux-androideabi[0-9]+-clang$' | grep -oE '[0-9]+' | sort -n | tr '\n' ' ')"
 
 cd /content
 [ -d Modern-Apps-Expressive ] || git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
@@ -153,9 +172,9 @@ cd Modern-Apps-Expressive
 git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressive
 git log --oneline -1
 ./gradlew --stop
-./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
+./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
   -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \
-  :youpipe:assembleDev 2>&1 | grep -E "^e: |error:|BUILD |Unresolved" | head -40
+  :youpipe:assembleDev 2>&1 | grep -E "^e: |error:|BUILD |Unresolved|rustNativeLib" | head -40
 python3 -c "from google.colab import files; files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/youpipe-dev.apk')"
 ```
 
