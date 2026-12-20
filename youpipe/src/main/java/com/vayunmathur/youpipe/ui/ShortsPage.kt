@@ -46,15 +46,6 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
-/**
- * What the feed treats as a short, in seconds.
- *
- * The same figure the recommendation filter uses when shorts are hidden, kept here as a literal
- * because that one is private to the domain: the two must agree, and a short that the feed hides
- * should not be a short this page refuses to show.
- */
-private const val ShortsMaxSeconds = 60L
-
 /** The close button's touch target. */
 private val ShortsCloseSize = 44.dp
 
@@ -74,11 +65,16 @@ private val ShortsCloseSize = 44.dp
 @Composable
 internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) {
     val context = LocalContext.current
-    val recommendations by ypvm.recommendations.collectAsState()
-    // Only what is actually short: the home feed also carries long videos, and a forty-minute
-    // documentary in this page is a video with its head cut off, not a short.
-    val shorts = remember(recommendations) {
-        recommendations.map { it.video }.filter { it.duration in 1..ShortsMaxSeconds }
+    // The page's own list, not the home feed's: see [loadShorts] - recommendations can, by the
+    // viewer's own settings, hold no short videos at all, which is not something a shorts page can
+    // be built out of.
+    val shorts by ypvm.shorts.collectAsState()
+    val loading by ypvm.shortsLoading.collectAsState()
+    // Asked for once per visit: an empty list is asked again every time the page opens (a first
+    // run, or a load that failed while offline), and a list already in hand is not fetched again
+    // for every switch to this tab.
+    LaunchedEffect(Unit) {
+        if (ypvm.shorts.value.isEmpty() && !ypvm.shortsLoading.value) ypvm.loadShorts()
     }
 
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -118,7 +114,7 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (shorts.isEmpty()) {
             Text(
-                text = stringResource(R.string.shorts_empty),
+                text = stringResource(if (loading) R.string.shorts_loading else R.string.shorts_empty),
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.Center),
             )

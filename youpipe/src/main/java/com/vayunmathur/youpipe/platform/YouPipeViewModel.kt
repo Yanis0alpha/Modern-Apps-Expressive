@@ -298,6 +298,20 @@ class YouPipeViewModel(
     internal val recommendationsMutable = MutableStateFlow<List<RankedVideo>>(emptyList())
     val recommendations: StateFlow<List<RankedVideo>> = recommendationsMutable.asStateFlow()
 
+    /**
+     * The shorts feed's own list, gathered by [loadShorts] rather than read out of
+     * [recommendations].
+     *
+     * It has to be its own: the recommendations are the feed, which is filtered - "hide shorts",
+     * a minimum and a maximum duration - and a shorts page fed from a list that may deliberately
+     * contain no shorts is a page that can only ever say it has nothing to show.
+     */
+    internal val shortsMutable = MutableStateFlow<List<VideoInfo>>(emptyList())
+    val shorts: StateFlow<List<VideoInfo>> = shortsMutable.asStateFlow()
+
+    internal val shortsLoadingMutable = MutableStateFlow(false)
+    val shortsLoading: StateFlow<Boolean> = shortsLoadingMutable.asStateFlow()
+
     internal val recommendationsLoadingMutable = MutableStateFlow(false)
     val recommendationsLoading: StateFlow<Boolean> = recommendationsLoadingMutable.asStateFlow()
 
