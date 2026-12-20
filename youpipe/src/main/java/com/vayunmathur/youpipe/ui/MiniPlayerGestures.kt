@@ -24,12 +24,12 @@ internal val MiniPlayerDismissDistance = 56.dp
 /**
  * How far up it has to be carried before letting go opens the video again.
  *
- * Further than the dismiss distance on purpose: the corner can be parked anywhere in the window,
- * so a small lift is someone moving their window, and only a decisive pull upwards is someone
- * asking for the video back. Let go short of this and the window simply settles where it was let
- * go, exactly as it always did.
+ * Close to the dismiss distance on purpose: the two are the same gesture read backwards, and a
+ * window that is 96 dp tall cannot be asked for a 110 dp pull - that is longer than the window
+ * itself, so an ordinary swipe always fell short and simply settled back, which read as "swiping
+ * up does nothing". A flick upwards opens it whatever the distance, the way a flick down closes it.
  */
-internal val MiniPlayerOpenDistance = 110.dp
+internal val MiniPlayerOpenDistance = 64.dp
 
 /** How far past the dismiss point the corner may be dragged down while the finger is still on it. */
 private const val MiniPlayerDragDownCap = 3f
@@ -56,7 +56,7 @@ private enum class Mode { None, Move, Resize }
  * | tap | play or pause, as a tap on any picture does |
  * | drag | free: the window follows the finger in every direction, then settles on the nearer edge |
  * | drag down, then let go | past [MiniPlayerDismissDistance] it closes instead of settling |
- * | drag up, then let go | past [MiniPlayerOpenDistance] the video opens again, full screen |
+ * | drag up, then let go | past [MiniPlayerOpenDistance], or flicked, the video opens again |
  * | long press, then drag | resize, away from the anchored corner or towards it |
  *
  * The state it moves is handed in rather than captured, so the gesture keeps working across
@@ -96,6 +96,10 @@ internal fun Modifier.cornerGestures(
         var mode = Mode.None
         var dxTotal = 0f
         var dyTotal = 0f
+        // The whole gesture's vertical travel, kept here rather than read back from dragY: dragY is
+        // written from a coroutine per event, so at the moment the finger lifts it can still be a
+        // frame behind - and the fold is decided on it.
+        var dyTravel = 0f
         var resizeBaseWidth = widthPx.value
         var resizeBaseScale = sizeScale.value
         var resizeGrowth = 0f
@@ -111,13 +115,16 @@ internal fun Modifier.cornerGestures(
             val event = awaitPointerEvent()
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if (!change.pressed) {
+                val velocity = tracker.calculateVelocity().y
                 when (mode) {
                     Mode.None -> onTap()
                     Mode.Move -> when {
-                        dragY.value > dismissAt -> onClose()
-                        // Upwards is the way back into the video: the same drag that folds the
-                        // screen down to the corner, read the other way.
-                        dragY.value < -openAt -> onOpen()
+                        // A flick decides either way, whatever distance it covered: up is the way
+                        // back into the video, down is making it go away.
+                        velocity < -FlingVelocity -> onOpen()
+                        velocity > FlingVelocity -> onClose()
+                        -dyTravel > openAt -> onOpen()
+                        dyTravel > dismissAt -> onClose()
                         else -> settle()
                     }
                     Mode.Resize -> Unit
@@ -128,6 +135,7 @@ internal fun Modifier.cornerGestures(
             val dy = change.position.y - lastY
             lastX = change.position.x
             lastY = change.position.y
+            dyTravel += dy
             if (mode == Mode.None) {
                 dxTotal += dx
                 dyTotal += dy
