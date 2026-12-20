@@ -1,0 +1,180 @@
+package com.vayunmathur.youpipe.ui
+
+import android.content.ComponentName
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
+import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.youpipe.Route
+import com.vayunmathur.youpipe.platform.PlaybackService
+import com.vayunmathur.youpipe.platform.YouPipeViewModel
+
+/**
+ * What the feed treats as a short, in seconds.
+ *
+ * The same figure the recommendation filter uses when shorts are hidden, kept here as a literal
+ * because that one is private to the domain: the two must agree, and a short that the feed hides
+ * should not be a short this page refuses to show.
+ */
+private const val ShortsMaxSeconds = 60L
+
+/** The close button's touch target. */
+private val ShortsCloseSize = 44.dp
+
+/**
+ * The vertical feed: one short per page, swiped up to the next, played in place.
+ *
+ * Playback is the app's own session, not a second player - the page holds a controller exactly the
+ * way the corner does and hands the current video to it, so a short is a video like any other:
+ * history, resume positions and the notification all see it. Only the page that is being watched
+ * owns the picture; its neighbours show their own poster until they are swiped to, which is what
+ * makes the feed arrive with a picture in every page rather than with a row of black rectangles.
+ *
+ * The pager is vertical on purpose. A horizontal one would fight the window's own back gesture on
+ * the edge, and the shape of the content - tall videos, one after another - is what a thumb expects
+ * to move up and down.
+ */
+@Composable
+internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) {
+    val context = LocalContext.current
+    val recommendations by ypvm.recommendations.collectAsState()
+    // Only what is actually short: the home feed also carries long videos, and a forty-minute
+    // documentary in this page is a video with its head cut off, not a short.
+    val shorts = remember(recommendations) {
+        recommendations.map { it.video }.filter { it.duration in 1..ShortsMaxSeconds }
+    }
+
+    var controller by remember { mutableStateOf<MediaController?>(null) }
+    DisposableEffect(Unit) {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({
+            controller = try {
+                future.get()
+            } catch (_: Exception) {
+                null
+            }
+        }, MoreExecutors.directExecutor())
+        onDispose {
+            // Leaving the feed stops the short: there is no corner to inherit it here, and a video
+            // still running with nothing on screen is the app talking to itself.
+            controller?.stop()
+            controller?.release()
+            MediaController.releaseFuture(future)
+        }
+    }
+
+    val pager = rememberPagerState(pageCount = { shorts.size })
+    // The video being watched is the one the session plays. Keyed on the page and the controller,
+    // so a controller that arrives late still starts the short that is already on screen.
+    LaunchedEffect(pager.currentPage, controller, shorts) {
+        val player = controller ?: return@LaunchedEffect
+        val video = shorts.getOrNull(pager.currentPage) ?: return@LaunchedEffect
+        playInCorner(ypvm, player, video.videoID)
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (shorts.isEmpty()) {
+            Text(
+                text = "Pas de short pour l'instant",
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            VerticalPager(
+                state = pager,
+                // One page each way is enough to have the next poster ready without holding a
+                // whole feed of full-screen images in memory.
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize(),
+            ) { index ->
+                val video = shorts[index]
+                Box(Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context).data(video.thumbnailURL).build(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                    controller?.let { player ->
+                        if (index == pager.currentPage) {
+                            OwnedPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .background(
+                                // A scrim, not a bar: the text has to be readable over any picture
+                                // without cutting a shape into the video.
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.6f),
+                                )
+                            )
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        Text(text = video.name, color = Color.White, fontSize = 15.sp, maxLines = 2)
+                        Text(
+                            text = video.author,
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Out of the feed, from anywhere in it: the pill bar keeps its place under this page, so a
+        // gesture to leave is cheaper than reaching for a tab.
+        Surface(
+            onClick = { backStack.pop() },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(Spacing.lg)
+                .size(ShortsCloseSize),
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.45f),
+            shadowElevation = 0.dp,
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                IconClose(tint = Color.White)
+            }
+        }
+    }
+}

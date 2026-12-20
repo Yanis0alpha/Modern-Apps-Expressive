@@ -192,7 +192,9 @@ fun MiniPlayer(
 
     // Nothing loaded, the full screen already showing it, or nothing left to show: stopped and
     // finished both mean the corner would be a frozen frame.
-    val videoOnScreen = backStack.backStack.any { it is Route.VideoPage }
+    // The vertical feed plays the same session on a screen of its own, so the corner has nothing
+    // to add there: two pictures of one video, a corner apart, is the bug this is not.
+    val videoOnScreen = backStack.backStack.any { it is Route.VideoPage || it is Route.Shorts }
     // The video's id rides on the media item, so the corner knows which video it is playing.
     val videoID = item?.mediaId?.toLongOrNull()
     if (item == null || videoOnScreen || videoID == null) return

@@ -26,6 +26,16 @@ sealed interface Route : NavKey {
     @Serializable
     data object Settings : Route
 
+    /**
+     * The vertical feed of short videos.
+     *
+     * A route rather than a tab: it is a different way of watching the same feed, reached from the
+     * home screen and left with the same swipe that moves it, so it does not deserve a place in the
+     * bar and does not replace anything in it.
+     */
+    @Serializable
+    data object Shorts : Route
+
     /** Immutable value describing video page; carries videoID. */
     @Serializable
     data class VideoPage(val videoID: Long) : Route

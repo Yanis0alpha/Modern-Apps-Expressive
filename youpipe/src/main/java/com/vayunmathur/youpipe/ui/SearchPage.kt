@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.vayunmathur.library.ui.FloatingActionButton
+import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.Spacing
 import androidx.compose.runtime.Composable
@@ -206,6 +207,9 @@ fun SearchPage(
                     },
                 )
             }
+            // Above the search button, the other way of watching this feed: one short at a time,
+            // swiped from one to the next.
+            ShortsButton(onClick = { backStack.add(Route.Shorts) })
             FloatingActionButton(
                 onClick = { searchSheetOpen = true },
             ) {
@@ -268,6 +272,22 @@ private fun HideBarWhileScrollingDown(state: LazyListState) {
                     travelled < -BAR_SCROLL_THRESHOLD -> FeedChrome.barHidden = false
                 }
             }
+    }
+}
+
+/** The way into the vertical feed: the same small button as the way back up, one row below it. */
+@Composable
+private fun ShortsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(BackToTopSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            IconPlay(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

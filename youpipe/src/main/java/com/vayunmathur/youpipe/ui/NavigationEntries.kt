@@ -33,6 +33,7 @@ internal fun EntryProviderScope<Route>.siblingEntries(
     ypvm: YouPipeViewModel,
 ) {
     entry<Route.Home>(metadata = SiblingPage()) { SearchPage(backStack, ypvm) }
+    entry<Route.Shorts> { ShortsPage(backStack, ypvm) }
     entry<Route.Subscriptions>(metadata = SiblingPage()) { SubscriptionsPage(backStack, ypvm) }
     entry<Route.History>(metadata = SiblingPage()) { HistoryPage(backStack, ypvm) }
     entry<Route.Saved>(metadata = SiblingPage()) { SavedPage(backStack, ypvm) }
