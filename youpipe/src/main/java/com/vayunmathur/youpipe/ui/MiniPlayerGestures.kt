@@ -8,6 +8,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Spacing
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,15 @@ internal val MiniPlayerOpenDistance = 64.dp
 
 /** How far past the dismiss point the corner may be dragged down while the finger is still on it. */
 private const val MiniPlayerDragDownCap = 3f
+
+/**
+ * How fast, in pixels a second, a flick has to be to decide on its own.
+ *
+ * The same figure the page's own fold uses for the same reason: below it, a gesture is someone
+ * placing the window, and only distance should speak; above it, the finger has already said what
+ * it wants and asking for a distance as well is asking the user to do it twice.
+ */
+private const val MiniPlayerFlingVelocity = 1_100f
 
 /**
  * What the corner is lifted by on the right-hand side so it does not sit on the search button,
@@ -93,6 +103,9 @@ internal fun Modifier.cornerGestures(
 
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = true)
+        // Per gesture: a tracker carried over from the last one would decide this flick on the
+        // previous finger's speed.
+        val tracker = VelocityTracker()
         var mode = Mode.None
         var dxTotal = 0f
         var dyTotal = 0f
@@ -121,8 +134,8 @@ internal fun Modifier.cornerGestures(
                     Mode.Move -> when {
                         // A flick decides either way, whatever distance it covered: up is the way
                         // back into the video, down is making it go away.
-                        velocity < -FlingVelocity -> onOpen()
-                        velocity > FlingVelocity -> onClose()
+                        velocity < -MiniPlayerFlingVelocity -> onOpen()
+                        velocity > MiniPlayerFlingVelocity -> onClose()
                         -dyTravel > openAt -> onOpen()
                         dyTravel > dismissAt -> onClose()
                         else -> settle()
@@ -135,6 +148,7 @@ internal fun Modifier.cornerGestures(
             val dy = change.position.y - lastY
             lastX = change.position.x
             lastY = change.position.y
+            tracker.addPosition(change.uptimeMillis, change.position)
             dyTravel += dy
             if (mode == Mode.None) {
                 dxTotal += dx
