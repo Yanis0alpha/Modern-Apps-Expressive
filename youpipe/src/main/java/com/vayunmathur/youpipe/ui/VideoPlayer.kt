@@ -207,7 +207,12 @@ fun VideoPlayer(
                 // In a dev build only: a window over everything, because the poster the page draws
                 // after this player is exactly what hides the picture's reason for not being there.
                 if (BuildConfig.DEV_BUILD) {
-                    Popup(alignment = Alignment.TopStart) { SurfaceDiagnostics(player) }
+                    Popup(alignment = Alignment.TopStart) {
+                        SurfaceDiagnostics(
+                            player = player,
+                            note = "q=${pb.currentVideoStream.quality} ${pb.currentVideoStream.codec}",
+                        )
+                    }
                 }
             }
         } ?: Box(modifier = Modifier.fillMaxSize().background(Color.Black))

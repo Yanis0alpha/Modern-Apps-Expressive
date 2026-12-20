@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
  *   err   the playback error code, only when there is one
  */
 @Composable
-internal fun SurfaceDiagnostics(player: Player, modifier: Modifier = Modifier) {
+internal fun SurfaceDiagnostics(player: Player, modifier: Modifier = Modifier, note: String = "") {
     var report by remember { mutableStateOf("…") }
     LaunchedEffect(player) {
         while (true) {
@@ -50,6 +50,12 @@ internal fun SurfaceDiagnostics(player: Player, modifier: Modifier = Modifier) {
                 append(" dis=${C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes}")
                 append(" st=${player.playbackState}")
                 if (error != 0) append(" err=$error")
+                // The stream the page asked for, and the tail of the item's own uri: an item built
+                // from an audio-only format is the one cause of a black picture that no amount of
+                // surface handling can fix.
+                if (note.isNotEmpty()) append(" | $note")
+                val uri = player.currentMediaItem?.localConfiguration?.uri?.toString()?.takeLast(24)
+                if (uri != null) append(" u=$uri")
             }
             delay(400)
         }
