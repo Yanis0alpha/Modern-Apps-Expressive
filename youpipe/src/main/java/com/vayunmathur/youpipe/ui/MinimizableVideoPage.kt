@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.LocalBottomBarClearance
 import com.vayunmathur.library.ui.LocalPageBackdrop
@@ -47,13 +48,13 @@ private val CornerMargin = Spacing.lg
 private val CornerClearance = BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.lg
 
 /**
- * How much of the window's height the finger travels to fold the page all the way down.
+ * The least travel a fold may be geared by, as a share of the window.
  *
- * The page is where the finger is - no curve in between - so this is the whole gesture's gear
- * ratio: half a window of travel closes it, which is about what a hand can do without moving its
- * grip.
+ * The gear is normally the distance the picture itself covers on its way to the corner - see
+ * [travelPx] below - so the page is under the finger instead of ahead of it. On a window shorter
+ * than that distance this keeps a fold from becoming a switch.
  */
-private const val FoldTravel = 0.5f
+private const val FoldTravelFloor = 0.35f
 
 /** Below this much page showing, letting go folds it rather than putting it back. */
 private const val FoldThreshold = 0.7f
@@ -101,6 +102,10 @@ internal fun MinimizableVideoPage(
     content: @Composable (playerModifier: Modifier, infoModifier: Modifier) -> Unit,
 ) {
     var reveal by remember { mutableFloatStateOf(0f) }
+    // How far a finger has to travel to fold the page all the way, in pixels. Written from the
+    // window's measurements below and read from the gesture, because a gesture block is not
+    // recomposed and would otherwise keep the first window's size forever.
+    val foldTravel = remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     var minimizing by remember { mutableStateOf(false) }
     var restoreJob by remember { mutableStateOf<Job?>(null) }
@@ -162,7 +167,7 @@ internal fun MinimizableVideoPage(
             onDragStart = {
                 restoreJob?.cancel()
                 tracker.resetTracking()
-                travelled = (1f - reveal) * size.height * FoldTravel
+                travelled = (1f - reveal) * foldTravel.floatValue
             },
             onDragCancel = { restore() },
             onDragEnd = {
@@ -178,7 +183,10 @@ internal fun MinimizableVideoPage(
                 change.consume()
                 tracker.addPosition(change.uptimeMillis, change.position)
                 travelled += dragAmount
-                reveal = (1f - travelled / (size.height * FoldTravel)).coerceIn(0f, 1f)
+                // The whole page hangs off this one number, so it is written here, on the event,
+                // with nothing between the finger and the frame.
+                val travel = foldTravel.floatValue
+                if (travel > 0f) reveal = (1f - travelled / travel).coerceIn(0f, 1f)
             },
         )
     }
@@ -188,6 +196,16 @@ internal fun MinimizableVideoPage(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pageWidth = constraints.maxWidth.toFloat()
         val pageHeight = constraints.maxHeight.toFloat()
+        // The gear ratio, measured rather than guessed: a finger that drags the picture's travel
+        // covers the fold. Under the old fixed half-window factor this was the height of the
+        // *picture*, not of the window, so on a phone with a 16:9 video a 110 dp drag folded the
+        // whole page - the fold ran ahead of the hand and read as a jump.
+        val density = LocalDensity.current
+        val travelPx = with(density) {
+            (pageHeight - CornerClearance.toPx() - MiniPlayerSide.toPx())
+                .coerceAtLeast(pageHeight * FoldTravelFloor)
+        }
+        LaunchedEffect(travelPx) { foldTravel.floatValue = travelPx }
 
         // The picture: it shrinks and travels to the corner, rounded as it goes, and its own
         // height decides where the corner is so it lands exactly there.
