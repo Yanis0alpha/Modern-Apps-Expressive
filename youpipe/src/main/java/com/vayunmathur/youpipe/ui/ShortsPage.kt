@@ -45,6 +45,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.loadShorts
 
 /** The close button's touch target. */
 private val ShortsCloseSize = 44.dp
