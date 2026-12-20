@@ -326,7 +326,7 @@ EOF
    source $ENV_FILE
    cd $REPO
    ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \\
-     -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \\
+     -Pmodernapps.abis=armv7 \\
      :youpipe:assembleDev
 
    APK : $REPO/youpipe/build/outputs/apk/dev/youpipe-dev.apk

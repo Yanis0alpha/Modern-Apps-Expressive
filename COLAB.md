@@ -196,7 +196,7 @@ git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressiv
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-daemon --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
-  -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \
+  -Pmodernapps.abis=armv7 \
   :youpipe:assembleDev 2>&1 | grep -E "^e: |error:|BUILD |Unresolved|rustNativeLib" | head -40
 python3 -c "from google.colab import files; files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/youpipe-dev.apk')"
 ```
@@ -258,7 +258,7 @@ git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressiv
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
-  -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \
+  -Pmodernapps.abis=armv7 \
   :youpipe:assembleDev 2>&1 | grep -E "^e: |error:|BUILD |Unresolved" | head -40
 python3 -c "from google.colab import files; files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/youpipe-dev.apk')"
 ```
@@ -272,7 +272,6 @@ source /content/veyro-env.sh
 cd /content/Modern-Apps-Expressive
 script -qec "./gradlew --console=rich --no-parallel --max-workers=2 \
   -Pkotlin.compiler.execution.strategy=in-process -Pmodernapps.abis=armv7 \
-  -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=768m' \
   :youpipe:assembleDev" /content/build.log
 ```
 
@@ -314,8 +313,17 @@ Les autres cas courants :
 - **`SDK location not found`** → les `export` n'ont pas été pris : relance le bloc entier.
 - **`Failed to find package 'platforms;android-37'`** → voir **0.f** : c'est un nom de paquet, pas
   une panne. Le reste de l'outillage est installé, et Gradle peut prendre la plateforme seul.
-- **`OutOfMemoryError` / daemon tué** → ajoute `-Xmx6g` à la place de `-Xmx4g`, et vérifie que
-  `./gradlew --stop` a bien tourné avant.
+- **`OutOfMemoryError`, daemon qui disparaît, `BUILD FAILED` sans message** → ne baisse **jamais**
+  le tas : `gradle.properties` demande `-Xmx8g` parce que la configuration porte sur ~800 modules.
+  Un `-Dorg.gradle.jvmargs=…` sur la ligne de commande **remplace** cette valeur, et 4 Go ne
+  suffisent pas. Sur une VM Colab de 12 Go, ajoute plutôt un fichier d'échange, et arrête les
+  daemons avant :
+
+  ```bash
+  sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile
+  sudo mkswap /swapfile && sudo swapon /swapfile
+  ./gradlew --stop
+  ```
 - **`BUILD FAILED` sans aucune ligne `e:`** → filtre trop strict : relance avec
   `… :youpipe:assembleDev 2>&1 | tail -60` pour voir la vraie cause.
 - **Le Python râle `'NoneType' object has no attribute 'kernel'`** → normal quand le build a
@@ -438,7 +446,7 @@ git fetch origin && git reset --hard origin/arena/6dcf926c-modern-apps-expressiv
 git log --oneline -1
 ./gradlew --stop
 ./gradlew --no-parallel --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
-  -Pmodernapps.abis=armv7 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=768m" \
+  -Pmodernapps.abis=armv7 \
   :youpipe:assembleDev 2>&1 | grep -E "^e: |FAILURE|BUILD |What went wrong|Failed to (install|find)" | head -20
 ```
 
