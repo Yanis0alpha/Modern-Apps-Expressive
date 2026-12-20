@@ -1,6 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import android.content.ComponentName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,16 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
-import com.google.common.util.concurrent.MoreExecutors
-import kotlinx.coroutines.delay
+import androidx.media3.common.Player
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconClose
@@ -44,38 +41,27 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
-import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.loadShorts
+import com.vayunmathur.youpipe.platform.loadVideo
 
 /** The close button's touch target. */
 private val ShortsCloseSize = 44.dp
 
 /**
- * How long a short is given to produce its streams.
- *
- * Shorter than the corner's wait: a short is a small file on a page that is meant to start playing
- * as it lands, and half a minute of a still poster on a whole window is long enough to read as
- * broken.
- */
-private const val ShortsStartTimeoutMs = 20_000L
-
-/**
- * How long the page waits for the session to hand it a controller before it calls the wait failed.
- *
- * The controller is the connection to the playback service; without one nothing can be asked to
- * play, and waiting for it in silence is the same dead poster the page is trying to stop showing.
- */
-private const val ShortsControllerWaitMs = 3_000L
-
-/**
  * The vertical feed: one short per page, swiped up to the next, played in place.
  *
- * Playback is the app's own session, not a second player - the page holds a controller exactly the
- * way the corner does and hands the current video to it, so a short is a video like any other:
- * history, resume positions and the notification all see it. Only the page that is being watched
- * owns the picture; its neighbours show their own poster until they are swiped to, which is what
- * makes the feed arrive with a picture in every page rather than with a row of black rectangles.
+ * Playback is the video screen's, not a second one built here: the page asks for the current
+ * short's streams exactly the way a video page does, and hands them to
+ * [rememberVideoPlayerPlaybackState] - the same controller, the same stream pick (the tallest at
+ * or below the device, never 4K on a 720p phone), the same resume point, the same subtitle and
+ * sponsor handling. An earlier version of this page built its own media item out of the corner's
+ * helper and never played a frame; the player is not something to have two of.
+ *
+ * Only the page being watched owns the picture. Its neighbours show their own poster until they are
+ * swiped to, which is what makes the feed arrive with a picture in every page rather than with a
+ * row of black rectangles - and the player itself is drawn behind the pager, so the caption of the
+ * current short sits on the video instead of on an opaque page.
  *
  * The pager is vertical on purpose. A horizontal one would fight the window's own back gesture on
  * the edge, and the shape of the content - tall videos, one after another - is what a thumb expects
@@ -96,49 +82,30 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
         if (ypvm.shorts.value.isEmpty() && !ypvm.shortsLoading.value) ypvm.loadShorts()
     }
 
-    var controller by remember { mutableStateOf<MediaController?>(null) }
-    DisposableEffect(Unit) {
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, token).buildAsync()
-        future.addListener({
-            controller = try {
-                future.get()
-            } catch (_: Exception) {
-                null
-            }
-        }, MoreExecutors.directExecutor())
-        onDispose {
-            // Leaving the feed stops the short: there is no corner to inherit it here, and a video
-            // still running with nothing on screen is the app talking to itself.
-            controller?.stop()
-            controller?.release()
-            MediaController.releaseFuture(future)
-        }
-    }
-
-    // What the page says when a short will not start. Silence was the bug: a poster sitting still
-    // on a full window is indistinguishable from a page that never asked the session for anything,
-    // so the page now says which of the two it is - and offers the one thing that can fix either.
-    var attempt by remember { mutableStateOf(0) }
-    var failed by remember { mutableStateOf(false) }
-
+    val videoState by ypvm.videoState.collectAsState()
     val pager = rememberPagerState(pageCount = { shorts.size })
-    // The video being watched is the one the session plays. Keyed on the page and the controller,
-    // so a controller that arrives late still starts the short that is already on screen.
-    LaunchedEffect(pager.currentPage, controller, shorts, attempt) {
-        val player = controller
-        if (player == null) {
-            // No connection to the session yet, and no way to know from here whether one is
-            // coming: give it a moment, then say so - the effect restarts the moment it arrives.
-            delay(ShortsControllerWaitMs)
-            if (controller == null) failed = true
-            return@LaunchedEffect
-        }
-        val video = shorts.getOrNull(pager.currentPage) ?: return@LaunchedEffect
-        failed = false
-        val started = playInCorner(ypvm, player, video.videoID, timeoutMs = ShortsStartTimeoutMs)
-        failed = !started
+    val current = shorts.getOrNull(pager.currentPage)
+
+    // The one thing this page asks of the extractor: the streams of the short it is showing. A
+    // retry asks again - the browser has moved, or the request simply failed.
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(current?.videoID, attempt) {
+        val video = current ?: return@LaunchedEffect
+        ypvm.loadVideo(video.videoID, downloadedVideo = null)
     }
+
+    // Ready means these streams belong to this short: loadVideo clears the state first, so a page
+    // that has just been swiped to is never shown the streams of the one before it.
+    val ready = current != null &&
+        videoState.videoID == current.videoID &&
+        videoState.videoStreams.isNotEmpty()
+    // Nothing to draw and nothing coming: the extractor said so. That is worth a line and a tap;
+    // a still poster on a full window says neither.
+    val failed = current != null && videoState.videoID == current.videoID && videoState.error
+    // Whether the picture has actually arrived. Until it has, the poster stays: dropping it the
+    // moment the streams are known would put a black frame between the thumbnail and the video,
+    // and on a full window that reads as a flash. Keyed on the short, so every page starts over.
+    var rendered by remember(current?.videoID) { mutableStateOf(false) }
 
     // A tab, so the stack under this page is just this page and the system would leave the app
     // on Back. Leaving the feed is not leaving the app: back goes Home, and only a second press
@@ -153,6 +120,11 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                 modifier = Modifier.align(Alignment.Center),
             )
         } else {
+            // Behind the pager, so the page above it can stay transparent and carry only the
+            // caption: the feed's picture and its words are one frame, not two.
+            if (current != null && ready) {
+                ShortsPicture(ypvm, current, videoState, onRendered = { rendered = true })
+            }
             VerticalPager(
                 state = pager,
                 // One page each way is enough to have the next poster ready without holding a
@@ -161,17 +133,17 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
                 val video = shorts[index]
+                val isCurrent = video.videoID == current?.videoID
                 Box(Modifier.fillMaxSize()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(video.thumbnailURL).build(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                    controller?.let { player ->
-                        if (index == pager.currentPage) {
-                            OwnedPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
-                        }
+                    // The page being watched leaves the window to the player behind it; every
+                    // other page - and this one until its streams arrive - shows its poster.
+                    if (!isCurrent || !ready || !rendered) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context).data(video.thumbnailURL).build(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
                     }
                     Column(
                         modifier = Modifier
@@ -180,7 +152,7 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                             .background(
                                 // A scrim, not a bar: the text has to be readable over any picture
                                 // without cutting a shape into the video.
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                Brush.verticalGradient(
                                     0f to Color.Transparent,
                                     1f to Color.Black.copy(alpha = 0.6f),
                                 )
@@ -198,10 +170,8 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                             fontSize = 12.sp,
                             maxLines = 1,
                         )
-                        if (failed) {
-                            // A tap, not a message: the same short, asked for again. If it fails
-                            // twice the video is the problem and not the attempt, but the page
-                            // has given the viewer the one move that costs nothing.
+                        if (isCurrent && failed) {
+                            // A tap, not a message: the same short, asked for again.
                             Surface(
                                 onClick = { attempt++ },
                                 shape = CircleShape,
@@ -240,5 +210,46 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                 IconClose(tint = Color.White)
             }
         }
+    }
+}
+
+/**
+ * The picture of the current short, with the video screen's own playback behind it.
+ *
+ * The controller, the stream pick and the media item are [rememberVideoPlayerPlaybackState]'s: the
+ * feed has no second way of starting a video, because a second way is a second set of bugs. What
+ * is left here is the surface - and only the current page composes one, so the session is never
+ * asked to paint into two windows at once.
+ */
+@Composable
+private fun ShortsPicture(
+    ypvm: YouPipeViewModel,
+    video: VideoInfo,
+    state: YouPipeViewModel.VideoState,
+    onRendered: () -> Unit,
+) {
+    val playback = rememberVideoPlayerPlaybackState(
+        ypvm = ypvm,
+        videoInfo = video,
+        videoStreams = state.videoStreams,
+        audioStreams = state.audioStreams,
+        subtitles = state.subtitles,
+    )
+    val controller = playback.controller
+    DisposableEffect(controller) {
+        if (controller == null) return@DisposableEffect onDispose {}
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                onRendered()
+            }
+        }
+        controller.addListener(listener)
+        // A controller that connects onto a video already showing a picture is never told about
+        // the frame it missed, so the player is asked instead of waited on.
+        if (controller.videoSize.height > 0) onRendered()
+        onDispose { controller.removeListener(listener) }
+    }
+    controller?.let { player ->
+        OwnedPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
     }
 }
