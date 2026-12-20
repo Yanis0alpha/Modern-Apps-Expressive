@@ -22,12 +22,18 @@ et seulement ce qui manque — relancé après une coupure, il reprend où il s'
 compile pas : il écrit un fichier d'environnement, puis tu lances Gradle toi-même.
 
 ```bash
-git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
+git clone -b arena/6dcf926c-modern-apps-expressive \
+  https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
 cd Modern-Apps-Expressive
 bash setup.sh            # ou: bash setup.sh --check, pour regarder sans rien installer
 source /content/veyro-env.sh
 ./gradlew -Pmodernapps.abis=armv7 :youpipe:assembleDev
 ```
+
+> **`main` ne contient pas ce travail.** Le dépôt par défaut est le socle du monorepo : sans
+> `-b <branche>` (ou un `git checkout`), il n'y a ni `setup.sh`, ni `COLAB.md`, ni la moitié des
+> fichiers dont ce fichier parle. Si `ls setup.sh` répond « introuvable », c'est que tu es sur
+> `main` — deux commandes plus haut.
 
 Le reste de cette section est la même chose **à la main**, commande par commande : utile quand le
 script échoue quelque part, ou pour comprendre ce qu'il fait.
@@ -371,7 +377,10 @@ Doit afficher `openjdk version "21…"` puis `ENV-OK`.
 %%bash
 cd /content
 [ -d Modern-Apps-Expressive ] || git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
-cd Modern-Apps-Expressive && git log --oneline -1 && echo DEPOT-OK
+cd Modern-Apps-Expressive
+git fetch origin && git checkout arena/6dcf926c-modern-apps-expressive 2>/dev/null \
+  || git checkout -b arena/6dcf926c-modern-apps-expressive origin/arena/6dcf926c-modern-apps-expressive
+git log --oneline -1 && echo DEPOT-OK
 ```
 
 ### Cellule 3 — le nom de la plateforme
