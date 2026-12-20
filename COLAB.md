@@ -7,6 +7,7 @@ quoi faire quand ça casse, et de quoi relancer une session d'agent à froid.
 - Branche de travail : **`arena/6dcf926c-modern-apps-expressive`** (jamais une autre)
 - Module / tâche : `:youpipe:assembleDev` → `youpipe/build/outputs/apk/dev/youpipe-dev.apk`
 - Cible : Android 9 / One UI 1, 32 bits (`armv7`), `compileSdk 37.1`
+- Outillages : **`bash setup.sh`** (idempotent), puis `source /content/veyro-env.sh` et `./gradlew`
 
 > **Sur téléphone** : va directement à la **section 6** — les mêmes commandes, découpées en
 > cellules courtes, une par action, faciles à copier au doigt. Et si un lien Rust échoue avec
@@ -15,6 +16,22 @@ quoi faire quand ça casse, et de quoi relancer une session d'agent à froid.
 ---
 
 ## 0. Préparer une VM neuve (une seule fois)
+
+**Le plus court : le dépôt contient `setup.sh`.** Il installe tout ce que cette section décrit,
+et seulement ce qui manque — relancé après une coupure, il reprend où il s'était arrêté. Il ne
+compile pas : il écrit un fichier d'environnement, puis tu lances Gradle toi-même.
+
+```bash
+git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
+cd Modern-Apps-Expressive
+bash setup.sh            # ou: bash setup.sh --check, pour regarder sans rien installer
+source /content/veyro-env.sh
+./gradlew -Pmodernapps.abis=armv7 :youpipe:assembleDev
+```
+
+Le reste de cette section est la même chose **à la main**, commande par commande : utile quand le
+script échoue quelque part, ou pour comprendre ce qu'il fait.
+
 
 Colab arrive normalement avec tout ça déjà en place sous `/content`. Cette section sert quand les
 outillages ont disparu (VM remise à zéro, autre machine, Debian à toi) : elle **recrée exactement
