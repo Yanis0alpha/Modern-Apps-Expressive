@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -247,6 +248,11 @@ fun MiniPlayer(
     val offsetX = remember { Animatable(0f) }
     val liftY = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
+    // Where the finger has the window right now. Plain state, not an animation: it is written on
+    // the pointer event, so the window is where the finger is in the same frame instead of one
+    // that is still being animated towards it.
+    val dragDx = remember { mutableFloatStateOf(0f) }
+    val dragDy = remember { mutableFloatStateOf(0f) }
     val onRightState = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -265,8 +271,8 @@ fun MiniPlayer(
         modifier = modifier
             .size(width = width, height = height)
             .graphicsLayer {
-                translationX = offsetX.value
-                translationY = liftY.value + dragY.value
+                translationX = offsetX.value + dragDx.floatValue
+                translationY = liftY.value + dragY.value + dragDy.floatValue
             }
             .clip(RoundedCornerShape(MiniPlayerCorner))
             .background(Color.Black)
@@ -277,6 +283,8 @@ fun MiniPlayer(
                 offsetX = offsetX,
                 liftY = liftY,
                 dragY = dragY,
+                dragDx = dragDx,
+                dragDy = dragDy,
                 sizeScale = sizeScaleState,
                 onRight = onRightState,
                 widthPx = widthPxState,
@@ -294,8 +302,8 @@ fun MiniPlayer(
                 // go at, not the one it would have rested at: without that, a window carried up
                 // would open from somewhere else and the pull would end in a jump.
                 onOpen = {
-                    VideoPageReveal.openLiftX = offsetX.value
-                    VideoPageReveal.openLiftY = liftY.value + dragY.value
+                    VideoPageReveal.openLiftX = offsetX.value + dragDx.floatValue
+                    VideoPageReveal.openLiftY = liftY.value + dragY.value + dragDy.floatValue
                     backStack.add(Route.VideoPage(videoID))
                 },
             )

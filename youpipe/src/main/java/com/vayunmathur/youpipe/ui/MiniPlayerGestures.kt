@@ -1,9 +1,11 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
@@ -55,6 +57,16 @@ internal val MiniPlayerFabClearance = 56.dp + Spacing.lg
 private enum class Mode { None, Move, Resize }
 
 /**
+ * Which way a free drag runs. Decided with the mode, from the direction the finger actually took.
+ *
+ * Both axes at once is what made a swipe upwards drift sideways: a thumb's vertical swipe is never
+ * exactly vertical, so the small horizontal part moved the window while the vertical part folded it,
+ * and the window zig-zagged under the finger. A drag is one direction here, and the other axis stays
+ * where the window already was.
+ */
+private enum class Axis { Vertical, Horizontal }
+
+/**
  * Everything a finger can do to the corner, as one gesture.
  *
  * Separate detectors would fight over the same drags - a resize that begins with a long press is
@@ -64,7 +76,8 @@ private enum class Mode { None, Move, Resize }
  * | finger | means |
  * | --- | --- |
  * | tap | play or pause, as a tap on any picture does |
- * | drag | free: the window follows the finger in every direction, then settles on the nearer edge |
+ * | drag across | the window follows along the bottom, then settles on the nearer edge |
+ * | drag up or down | one axis only: up unfolds the video, down puts the window away |
  * | drag down, then let go | past [MiniPlayerDismissDistance] it closes instead of settling |
  * | drag up, then let go | past [MiniPlayerOpenDistance], or flicked, the video opens again |
  * | long press, then drag | resize, away from the anchored corner or towards it |
@@ -78,6 +91,9 @@ internal fun Modifier.cornerGestures(
     offsetX: Animatable<Float, AnimationVector1D>,
     liftY: Animatable<Float, AnimationVector1D>,
     dragY: Animatable<Float, AnimationVector1D>,
+    /** The finger's own offset, written on the event rather than from a coroutine. */
+    dragDx: MutableFloatState,
+    dragDy: MutableFloatState,
     sizeScale: MutableState<Float>,
     onRight: MutableState<Boolean>,
     widthPx: State<Float>,
@@ -93,10 +109,12 @@ internal fun Modifier.cornerGestures(
     // the search button - while whatever height the finger left it at unwinds.
     fun settle() {
         scope.launch {
-            val right = offsetX.value > maxX.value / 2f
+            val right = offsetX.value + dragDx.floatValue > maxX.value / 2f
             onRight.value = right
             launch { liftY.animateTo(if (right) -MiniPlayerFabClearance.toPx() else 0f) }
             launch { dragY.animateTo(0f) }
+            launch { animate(dragDx.floatValue, 0f) { value, _ -> dragDx.floatValue = value } }
+            launch { animate(dragDy.floatValue, 0f) { value, _ -> dragDy.floatValue = value } }
             offsetX.animateTo(if (right) maxX.value else 0f)
         }
     }
@@ -107,6 +125,7 @@ internal fun Modifier.cornerGestures(
         // previous finger's speed.
         val tracker = VelocityTracker()
         var mode = Mode.None
+        var axis = Axis.Vertical
         var dxTotal = 0f
         var dyTotal = 0f
         // The whole gesture's vertical travel, kept here rather than read back from dragY: dragY is
@@ -159,22 +178,31 @@ internal fun Modifier.cornerGestures(
                     resizeBaseScale = sizeScale.value
                     resizeGrowth = 0f
                 } else if (abs(dxTotal) > slop || abs(dyTotal) > slop) {
-                    // Any direction is the same drag now: the window is free while the finger is
-                    // down, and the vertical part is only read again when it comes up.
+                    // The direction the finger took decides what this drag means, once, for the
+                    // rest of it: a mostly vertical finger folds or unfolds, a mostly horizontal
+                    // one carries the window along the bottom.
+                    axis = if (abs(dyTotal) >= abs(dxTotal)) Axis.Vertical else Axis.Horizontal
                     mode = Mode.Move
                 }
             }
             if (mode == Mode.None) continue
             change.consume()
             when (mode) {
-                Mode.Move -> scope.launch {
-                    offsetX.snapTo((offsetX.value + dx).coerceIn(0f, maxX.value))
-                    dragY.snapTo(
-                        (dragY.value + dy).coerceIn(
+                // Written straight into the state the frame reads: no coroutine between the finger
+                // and the window, so there is nothing left to catch up when the finger lifts.
+                Mode.Move -> when (axis) {
+                    Axis.Vertical -> {
+                        val base = liftY.value + dragY.value
+                        val total = (base + dragDy.floatValue + dy).coerceIn(
                             minY.value.coerceAtMost(0f),
                             dismissAt * MiniPlayerDragDownCap,
                         )
-                    )
+                        dragDy.floatValue = total - base
+                    }
+                    Axis.Horizontal -> {
+                        val x = (offsetX.value + dragDx.floatValue + dx).coerceIn(0f, maxX.value)
+                        dragDx.floatValue = x - offsetX.value
+                    }
                 }
                 else -> {
                     // Away from the anchored corner grows it: rightwards on the left-hand side,
