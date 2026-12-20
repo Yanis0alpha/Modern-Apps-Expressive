@@ -14,11 +14,11 @@ sealed interface Route : NavKey {
     @Serializable
     data object Subscriptions : Route
 
-    /** Watch-history tab. */
+    /** Watch history page, reached from the Profile tab. */
     @Serializable
     data object History : Route
 
-    /** Saved (playlists / downloads hub) tab. */
+    /** Saved (playlists / downloads hub) page, reached from the Profile tab. */
     @Serializable
     data object Saved : Route
 
@@ -29,12 +29,24 @@ sealed interface Route : NavKey {
     /**
      * The vertical feed of short videos.
      *
-     * A route rather than a tab: it is a different way of watching the same feed, reached from the
-     * home screen and left with the same swipe that moves it, so it does not deserve a place in the
-     * bar and does not replace anything in it.
+     * A tab of its own, next to Home. It began as a route pushed over the feed, on the argument
+     * that it was another way of seeing the same recommendations - but a bar without it is a bar
+     * that hides the smaller half of what the app has to watch, and swiping a feed is not a detour
+     * from the app's content, it is most of it.
      */
     @Serializable
     data object Shorts : Route
+
+    /**
+     * The Profile tab: one door for everything that belongs to the viewer.
+     *
+     * History and Saved used to have a place each in the bar, which spent two of its five on lists
+     * that are read far less often than the feeds are. They live here now - Downloads with them -
+     * so Shorts can take a place without the bar growing a sixth item or losing one of the tabs
+     * that opens a feed.
+     */
+    @Serializable
+    data object Profile : Route
 
     /** Immutable value describing video page; carries videoID. */
     @Serializable

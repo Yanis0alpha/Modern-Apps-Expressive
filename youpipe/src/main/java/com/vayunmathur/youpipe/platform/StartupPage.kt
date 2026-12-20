@@ -16,6 +16,10 @@ private const val TAB_INDEX_SETTINGS = 4
  * The sibling tab route for a legacy tab index (deep-link / default-page
  * `initialTab`): the index now only chooses the start route, never live
  * pager state. Out-of-range indices fall back to Home.
+ *
+ * The numbers are a persisted contract, so they keep the routes they always named even though
+ * History and Saved have since moved under the Profile tab: an old deep link still lands on the
+ * list it asked for.
  */
 fun tabRoute(initialTab: Int): Route = when (initialTab) {
     TAB_INDEX_SUBSCRIPTIONS -> Route.Subscriptions
@@ -29,6 +33,8 @@ fun tabRoute(initialTab: Int): Route = when (initialTab) {
 const val DEFAULT_PAGE_KEY = "default_page"
 
 const val DEFAULT_PAGE_HOME = "home"
+const val DEFAULT_PAGE_SHORTS = "shorts"
+const val DEFAULT_PAGE_PROFILE = "profile"
 const val DEFAULT_PAGE_SUBSCRIPTIONS = "subscriptions"
 const val DEFAULT_PAGE_ALL_SUBSCRIPTIONS = "all_subscriptions"
 const val DEFAULT_PAGE_HISTORY = "history"
@@ -43,8 +49,12 @@ const val DEFAULT_PAGE_SETTINGS = "settings"
  */
 val DEFAULT_PAGE_OPTIONS: List<Pair<String, Int>> = listOf(
     DEFAULT_PAGE_HOME to UiR.string.home,
+    DEFAULT_PAGE_SHORTS to R.string.title_shorts,
     DEFAULT_PAGE_SUBSCRIPTIONS to R.string.title_subscriptions,
     DEFAULT_PAGE_ALL_SUBSCRIPTIONS to R.string.label_all_subscriptions,
+    // The hub, then the two lists inside it: opening the app on History is still a choice, and it
+    // still lands on the history itself rather than one tap short of it.
+    DEFAULT_PAGE_PROFILE to R.string.title_profile,
     DEFAULT_PAGE_HISTORY to R.string.title_history,
     DEFAULT_PAGE_SAVED to UiR.string.saved,
     DEFAULT_PAGE_SETTINGS to UiR.string.settings,
@@ -52,14 +62,18 @@ val DEFAULT_PAGE_OPTIONS: List<Pair<String, Int>> = listOf(
 
 /** Map a persisted default-page key to the initial backstack to launch with. */
 fun defaultBackStack(key: String?): List<Route> = when (key) {
+    DEFAULT_PAGE_SHORTS -> listOf(Route.Shorts)
+    DEFAULT_PAGE_PROFILE -> listOf(Route.Profile)
     DEFAULT_PAGE_SUBSCRIPTIONS -> listOf(tabRoute(TAB_INDEX_SUBSCRIPTIONS))
     // Seed the Subscriptions root beneath the all-subscriptions feed so Back
     // returns to the Subscriptions list instead of exiting the app.
     DEFAULT_PAGE_ALL_SUBSCRIPTIONS ->
         listOf(tabRoute(TAB_INDEX_SUBSCRIPTIONS), Route.SubscriptionVideosPage(null))
-    DEFAULT_PAGE_HISTORY -> listOf(tabRoute(TAB_INDEX_HISTORY))
+    // History and Saved are no longer tabs, so they are seeded over the Profile hub they now
+    // live in: the app can still open on either, and Back returns to the hub rather than leaving.
+    DEFAULT_PAGE_HISTORY -> listOf(Route.Profile, Route.History)
     // Both the legacy "downloads" key and the new "saved" key open the Saved hub.
-    DEFAULT_PAGE_DOWNLOADS, DEFAULT_PAGE_SAVED -> listOf(tabRoute(TAB_INDEX_SAVED))
+    DEFAULT_PAGE_DOWNLOADS, DEFAULT_PAGE_SAVED -> listOf(Route.Profile, Route.Saved)
     DEFAULT_PAGE_SETTINGS -> listOf(tabRoute(TAB_INDEX_SETTINGS))
     else -> listOf(tabRoute(TAB_INDEX_HOME)) // home / unset / unknown
 }

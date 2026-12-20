@@ -10,6 +10,8 @@ import com.vayunmathur.youpipe.platform.defaultBackStack
 import com.vayunmathur.youpipe.platform.tabRoute
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HOME
+import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_PROFILE
+import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_SHORTS
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_SUBSCRIPTIONS
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_ALL_SUBSCRIPTIONS
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HISTORY
@@ -42,10 +44,14 @@ class RootSlice3RouteTest {
             listOf(Route.Subscriptions, Route.SubscriptionVideosPage(null)),
             defaultBackStack("all_subscriptions"),
         )
-        assertEquals(listOf(Route.History), defaultBackStack("history"))
+        assertEquals(listOf(Route.Shorts), defaultBackStack("shorts"))
+        assertEquals(listOf(Route.Profile), defaultBackStack("profile"))
+        // History and Saved are descended into from the Profile hub now, so opening on either
+        // seeds the hub beneath it and Back returns there.
+        assertEquals(listOf(Route.Profile, Route.History), defaultBackStack("history"))
         // Legacy downloads key and saved key both open the Saved hub.
-        assertEquals(listOf(Route.Saved), defaultBackStack("downloads"))
-        assertEquals(listOf(Route.Saved), defaultBackStack("saved"))
+        assertEquals(listOf(Route.Profile, Route.Saved), defaultBackStack("downloads"))
+        assertEquals(listOf(Route.Profile, Route.Saved), defaultBackStack("saved"))
         assertEquals(listOf(Route.Settings), defaultBackStack("settings"))
     }
 
@@ -53,7 +59,11 @@ class RootSlice3RouteTest {
     fun defaultPageOptionsAreDistinctAndCoverHubs() {
         val keys = DEFAULT_PAGE_OPTIONS.map { it.first }
         assertEquals(keys.size, keys.distinct().size)
-        assertTrue(keys.containsAll(listOf("home", "subscriptions", "history", "saved", "settings")))
+        assertTrue(
+            keys.containsAll(
+                listOf("home", "shorts", "profile", "subscriptions", "history", "saved", "settings"),
+            ),
+        )
         // Every option key maps to a non-empty backstack.
         for ((key, _) in DEFAULT_PAGE_OPTIONS) {
             assertTrue(defaultBackStack(key).isNotEmpty(), "backstack for $key")
@@ -88,6 +98,8 @@ class RootSlice3RouteTest {
     fun defaultPageKeyConstants() {
         assertEquals("default_page", DEFAULT_PAGE_KEY)
         assertEquals("home", DEFAULT_PAGE_HOME)
+        assertEquals("shorts", DEFAULT_PAGE_SHORTS)
+        assertEquals("profile", DEFAULT_PAGE_PROFILE)
         assertEquals("subscriptions", DEFAULT_PAGE_SUBSCRIPTIONS)
         assertEquals("all_subscriptions", DEFAULT_PAGE_ALL_SUBSCRIPTIONS)
         assertEquals("history", DEFAULT_PAGE_HISTORY)
@@ -105,6 +117,8 @@ class RootSlice3RouteTest {
             Route.Subscriptions,
             Route.History,
             Route.Saved,
+            Route.Shorts,
+            Route.Profile,
             Route.Settings,
             Route.VideoPage(9L),
             Route.ChannelPage("UC1"),
@@ -124,7 +138,7 @@ class RootSlice3RouteTest {
             Route.SettingsData,
             Route.ManageInterests,
         )
-        assertEquals(22, variants.size)
+        assertEquals(24, variants.size)
         for (route in variants) {
             val annotation = route.javaClass.getAnnotation(Serializable::class.java)
             assertTrue(annotation != null, "${route.javaClass.simpleName} lost @Serializable")

@@ -1,6 +1,7 @@
 package com.vayunmathur.youpipe.ui
 
 import android.content.ComponentName
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.session.MediaController
@@ -33,10 +36,12 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.LocalBottomBarClearance
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -105,10 +110,15 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
         playInCorner(ypvm, player, video.videoID)
     }
 
+    // A tab, so the stack under this page is just this page and the system would leave the app
+    // on Back. Leaving the feed is not leaving the app: back goes Home, and only a second press
+    // at Home closes anything.
+    BackHandler { backStack.reset(Route.Home) }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (shorts.isEmpty()) {
             Text(
-                text = "Pas de short pour l'instant",
+                text = stringResource(R.string.shorts_empty),
                 color = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -145,7 +155,10 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                                     1f to Color.Black.copy(alpha = 0.6f),
                                 )
                             )
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
+                            // The bar floats over this page like every other, so the caption
+                            // clears the band it occupies instead of running under it.
+                            .padding(bottom = LocalBottomBarClearance),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
                         Text(text = video.name, color = Color.White, fontSize = 15.sp, maxLines = 2)
@@ -160,12 +173,13 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
             }
         }
 
-        // Out of the feed, from anywhere in it: the pill bar keeps its place under this page, so a
-        // gesture to leave is cheaper than reaching for a tab.
+        // Out of the feed, from anywhere in it. This page is a tab, so leaving is a reset rather
+        // than a pop: a pop would empty the stack and leave the window with nothing to draw.
         Surface(
-            onClick = { backStack.pop() },
+            onClick = { backStack.reset(Route.Home) },
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
                 .padding(Spacing.lg)
                 .size(ShortsCloseSize),
             shape = CircleShape,

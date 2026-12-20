@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheck
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.MaterialShapes
@@ -74,17 +75,25 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
         haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
-    // Back is the only way out of a selection now that there is no top bar to
-    // host a cancel button.
+    // A pick is left by the arrow in the pill turning into a cross, or by Back: the system
+    // gesture has to mean what the arrow means.
     BackHandler(enabled = inSelectionMode) { selectedIds = emptySet() }
 
-    // No top bar at all: clearing all history lives in Settings, and deleting a
-    // selection is a FAB, so the list keeps the full height of the screen.
+    // No band at the top, only pills: clearing all history lives in Settings, and deleting a
+    // selection is a FAB, so the list runs under the arrow and the name rather than below a strip
+    // of window spent on them.
     // On expanded widths the list is a LazyVerticalGrid — which LazyListScaffold cannot
     // host — so that path uses a bar-less AppScaffold below.
     if (isExpandedWidth()) {
         com.vayunmathur.library.ui.AppScaffold(
-            topBar = {},
+            topBar = {
+                // The way out and the page's name: this is descended into from the Profile hub,
+                // where it used to be a tab of its own with neither.
+                TopPillBar(
+                    start = { BackPill(backStack) },
+                    centre = { TitlePill(stringResource(R.string.title_history)) },
+                )
+            },
             floatingActionButton = {
                 if (inSelectionMode) {
                     FloatingActionButton(onClick = {
@@ -132,6 +141,28 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
     val context = LocalContext.current
     LazyListScaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopPillBar(
+                start = {
+                    // A pick is a mode of the page, so its own way out comes before the way out
+                    // of the page: an arrow that threw the selection away would be a trap.
+                    if (inSelectionMode) {
+                        PillIconButton(onClick = { selectedIds = emptySet() }) { IconClose() }
+                    } else {
+                        BackPill(backStack)
+                    }
+                },
+                centre = {
+                    TitlePill(
+                        if (inSelectionMode) {
+                            stringResource(R.string.selected_count, selectedIds.size)
+                        } else {
+                            stringResource(R.string.title_history)
+                        },
+                    )
+                },
+            )
+        },
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         floatingActionButton = {
             if (inSelectionMode) {

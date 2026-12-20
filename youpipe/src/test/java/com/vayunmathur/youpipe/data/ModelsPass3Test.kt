@@ -62,9 +62,11 @@ class ModelsPass3Test {
         assertEquals(listOf(Route.Home), defaultBackStack("home"))
         assertEquals(listOf(Route.Home), defaultBackStack("unknown-page"))
         assertEquals(listOf(Route.Subscriptions), defaultBackStack("subscriptions"))
-        assertEquals(listOf(Route.History), defaultBackStack("history"))
-        assertEquals(listOf(Route.Saved), defaultBackStack("downloads"))
-        assertEquals(listOf(Route.Saved), defaultBackStack("saved"))
+        assertEquals(listOf(Route.Profile, Route.History), defaultBackStack("history"))
+        assertEquals(listOf(Route.Profile, Route.Saved), defaultBackStack("downloads"))
+        assertEquals(listOf(Route.Profile, Route.Saved), defaultBackStack("saved"))
+        assertEquals(listOf(Route.Shorts), defaultBackStack("shorts"))
+        assertEquals(listOf(Route.Profile), defaultBackStack("profile"))
         assertEquals(listOf(Route.Settings), defaultBackStack("settings"))
         // All-subscriptions seeds the subscriptions list under the feed so
         // Back returns to the list rather than exiting.

@@ -164,6 +164,18 @@
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> videos</item>
     </plurals>
 
+    <!-- Profile tab: the hub holding the viewer's own lists. Noun -->
+    <string name="title_profile">Profile</string>
+    <!-- Shorts tab: the vertical feed of short videos. Noun, plural -->
+    <string name="title_shorts">Shorts</string>
+    <!-- Empty state in the Shorts feed: there is no short video to show yet -->
+    <string name="shorts_empty">No shorts to watch yet</string>
+    <!-- Supporting line on the Profile hub: playlists the viewer has made. %1$d = count -->
+    <plurals name="profile_playlist_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> playlist</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> playlists</item>
+    </plurals>
+
     <!-- Section header: watch history management in settings. Noun -->
     <string name="title_history">History</string>
     <!-- Selection mode badge: number selected (lowercase s in this variant). %1$s = count e.g. 3 -->

@@ -62,6 +62,7 @@ class RootSlice3Pass2Test {
         val json = Json { ignoreUnknownKeys = true }
         val routes: List<Route> = listOf(
             Route.Home, Route.Subscriptions, Route.History, Route.Saved, Route.Settings,
+            Route.Shorts, Route.Profile,
             Route.VideoPage(9L), Route.ChannelPage("UC1"),
             Route.SubscriptionVideosPage("music"), Route.SubscriptionVideosPage(null),
             Route.CreateSubscriptionCategory("c1"), Route.Downloads, Route.PlaylistDetail(3L),

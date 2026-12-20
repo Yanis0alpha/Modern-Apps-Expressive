@@ -1,7 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.size
@@ -129,13 +128,14 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
     LazyListScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         state = listState,
-        overlay = {
-            TitlePill(
-                stringResource(UiR.string.saved),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = Spacing.sm),
+        // A way out, now that the library is descended into from the Profile hub: as a tab it
+        // needed none. The name keeps its pill; the arrow takes the start of the row. In the top
+        // bar rather than over the list, so the folders start below the pills instead of under
+        // them - the room it takes is measured, not guessed at with an inset.
+        topBar = {
+            TopPillBar(
+                start = { BackPill(backStack) },
+                centre = { TitlePill(stringResource(UiR.string.saved)) },
             )
         },
         floatingActionButton = {
@@ -158,9 +158,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                         leading = { IconList() },
                         shape = stackedTileShape(slot, folderCount),
                         onClick = { openFolder = SavedFolder.WatchLater },
-                        modifier = Modifier
-                            .padding(horizontal = Spacing.md)
-                            .padding(top = TitlePillInset),
+                        modifier = Modifier.padding(horizontal = Spacing.md),
                     )
                 }
             }
@@ -178,7 +176,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                     onClick = { openFolder = SavedFolder.Downloads },
                     modifier = Modifier
                         .padding(horizontal = Spacing.md)
-                        .padding(top = if (watchLater == null) TitlePillInset else StackedTileGap),
+                        .padding(top = if (watchLater == null) 0.dp else StackedTileGap),
                 )
             }
 

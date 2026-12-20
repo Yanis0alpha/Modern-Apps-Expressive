@@ -1,8 +1,8 @@
 package com.vayunmathur.youpipe.ui
 
-import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconSave
+import com.vayunmathur.library.ui.IconPerson
+import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
 import com.vayunmathur.library.ui.RouteTab
@@ -20,11 +20,18 @@ import com.vayunmathur.youpipe.ui.dialogs.CreatePlaylist
 import com.vayunmathur.youpipe.ui.dialogs.CreateSubscriptionCategory
 import com.vayunmathur.youpipe.ui.dialogs.DownloadOptionsDialog
 
+/**
+ * The bar: the three feeds, the viewer's own things behind one door, and the app's settings.
+ *
+ * Five, which is what the floating pill has room for. History and Saved were two of those five
+ * until Shorts asked for a place; together they became Profile, so the bar still says five and
+ * gains the feed that needed it.
+ */
 internal fun navigationTabs(): List<RouteTab<Route>> = listOf(
     RouteTab(Route.Home, "Home", { IconHome() }),
+    RouteTab(Route.Shorts, "Shorts", { IconPlay() }),
     RouteTab(Route.Subscriptions, "Subscriptions", { IconSubscriptions() }),
-    RouteTab(Route.History, "History", { IconHistory() }),
-    RouteTab(Route.Saved, "Saved", { IconSave() }),
+    RouteTab(Route.Profile, "Profile", { IconPerson() }),
     RouteTab(Route.Settings, "Settings", { IconSettings() }),
 )
 
@@ -33,10 +40,13 @@ internal fun EntryProviderScope<Route>.siblingEntries(
     ypvm: YouPipeViewModel,
 ) {
     entry<Route.Home>(metadata = SiblingPage()) { SearchPage(backStack, ypvm) }
-    entry<Route.Shorts> { ShortsPage(backStack, ypvm) }
+    entry<Route.Shorts>(metadata = SiblingPage()) { ShortsPage(backStack, ypvm) }
     entry<Route.Subscriptions>(metadata = SiblingPage()) { SubscriptionsPage(backStack, ypvm) }
-    entry<Route.History>(metadata = SiblingPage()) { HistoryPage(backStack, ypvm) }
-    entry<Route.Saved>(metadata = SiblingPage()) { SavedPage(backStack, ypvm) }
+    entry<Route.Profile>(metadata = SiblingPage()) { ProfilePage(backStack, ypvm) }
+    // Not tabs any more: these are descended into from the Profile hub, so they arrive with the
+    // hierarchical slide and leave the hub underneath them for Back.
+    entry<Route.History> { HistoryPage(backStack, ypvm) }
+    entry<Route.Saved> { SavedPage(backStack, ypvm) }
     entry<Route.Settings>(metadata = SiblingPage()) { SettingsPage(backStack, ypvm) }
 }
 

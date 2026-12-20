@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconSave
+import com.vayunmathur.library.ui.IconPerson
+import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
 import com.vayunmathur.library.ui.RouteTab
@@ -731,7 +731,7 @@ class MetadataPreviews {
     /**
      * The app's real tab chrome around the home content: the same five
      * route tabs `Navigation` in MainActivity declares, in the same
-     * route-backed [TabbedPagerScaffold]. History/Saved/Settings take
+     * route-backed [TabbedPagerScaffold]. Shorts/Profile/Settings take
      * their ViewModels directly, so those entries show an empty page
      * (never visible — the shot stays on the selected tab).
      */
@@ -740,9 +740,9 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             val tabs = listOf<RouteTab<Route>>(
                 RouteTab(Route.Home, "Home", { IconHome() }),
+                RouteTab(Route.Shorts, "Shorts", { IconPlay() }),
                 RouteTab(Route.Subscriptions, "Subscriptions", { IconSubscriptions() }),
-                RouteTab(Route.History, "History", { IconHistory() }),
-                RouteTab(Route.Saved, "Saved", { IconSave() }),
+                RouteTab(Route.Profile, "Profile", { IconPerson() }),
                 RouteTab(Route.Settings, "Settings", { IconSettings() }),
             )
             val backStack = NavBackStack<Route>(arrayOf(tabRoute(selectedTab)))
