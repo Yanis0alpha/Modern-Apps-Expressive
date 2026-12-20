@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -39,6 +40,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.compose.ui.layout.ContentScale
+import com.vayunmathur.youpipe.BuildConfig
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Spacing
@@ -322,6 +324,9 @@ fun MiniPlayer(
                     contentScale = ContentScale.Crop,
                 )
             }
+        }
+        if (BuildConfig.DEV_BUILD) {
+            Popup(alignment = Alignment.TopEnd) { SurfaceDiagnostics(player) }
         }
         MiniPlayerControls(
             playing = isPlaying,

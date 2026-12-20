@@ -29,11 +29,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.vayunmathur.youpipe.BuildConfig
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FadeVisibility
@@ -202,6 +204,11 @@ fun VideoPlayer(
                     player = player,
                     modifier = playerModifier.align(Alignment.Center),
                 )
+                // In a dev build only: a window over everything, because the poster the page draws
+                // after this player is exactly what hides the picture's reason for not being there.
+                if (BuildConfig.DEV_BUILD) {
+                    Popup(alignment = Alignment.TopStart) { SurfaceDiagnostics(player) }
+                }
             }
         } ?: Box(modifier = Modifier.fillMaxSize().background(Color.Black))
 
