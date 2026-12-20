@@ -158,7 +158,7 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                             .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
                             // The bar floats over this page like every other, so the caption
                             // clears the band it occupies instead of running under it.
-                            .padding(bottom = LocalBottomBarClearance),
+                            .padding(bottom = LocalBottomBarClearance.current),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
                         Text(text = video.name, color = Color.White, fontSize = 15.sp, maxLines = 2)
