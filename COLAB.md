@@ -241,6 +241,11 @@ Une cellule, du bash normal. La VM peut être neuve, le bloc s'occupe de tout : 
 jour sur le **dernier commit poussé** (donc l'APK correspond toujours à ce que l'agent vient de
 te dire), construit, puis télécharge l'APK.
 
+> **La barre de progression.** Le bloc ci-dessous envoie la sortie dans un `grep` : Gradle n'a plus
+> de terminal et **supprime sa barre** — c'est voulu dans une cellule, où une barre qui se rafraîchit
+> ne laisse que du bruit. Dans un vrai terminal (PC, SSH), lance plutôt la version sans filtre, deux
+> paragraphes plus bas : tu vois `> Task :youpipe:compileDevKotlin` défiler et le pourcentage en bas.
+
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export ANDROID_HOME=/content/android-sdk ANDROID_SDK_ROOT=/content/android-sdk
@@ -258,10 +263,26 @@ git log --oneline -1
 python3 -c "from google.colab import files; files.download('/content/Modern-Apps-Expressive/youpipe/build/outputs/apk/dev/youpipe-dev.apk')"
 ```
 
+**Dans un terminal, avec la barre de progression** : pas de `grep`, pas de `tee`, et
+`--console=rich` au cas où le shell ne serait pas reconnu comme interactif. Le log complet se garde
+avec `script`, qui donne un faux terminal à Gradle et recopie tout :
+
+```bash
+source /content/veyro-env.sh
+cd /content/Modern-Apps-Expressive
+script -qec "./gradlew --console=rich --no-parallel --max-workers=2 \
+  -Pkotlin.compiler.execution.strategy=in-process -Pmodernapps.abis=armv7 \
+  -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=768m' \
+  :youpipe:assembleDev" /content/build.log
+```
+
+Puis `grep -a -A5 "What went wrong" /content/build.log` : les codes couleur ne gênent pas `grep`.
+
 Si la VM n'a pas encore le dépôt (première fois sur une VM neuve) :
 
 ```bash
-cd /content && git clone https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
+cd /content && git clone -b arena/6dcf926c-modern-apps-expressive \
+  https://github.com/Yanis0alpha/Modern-Apps-Expressive.git
 ```
 
 Puis relancer le premier bloc.
