@@ -20,10 +20,11 @@
 
 REPO=$(cd "$(dirname "$0")" && pwd)
 
+PROBLEMS=0
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 ok()   { printf '   \033[32mok\033[0m   %s\n' "$*"; }
 todo() { printf '   \033[33m..\033[0m   %s\n' "$*"; }
-warn() { printf '   \033[31m!!\033[0m   %s\n' "$*"; }
+warn() { PROBLEMS=$((PROBLEMS + 1)); printf '   \033[31m!!\033[0m   %s\n' "$*"; }
 
 CHECK_ONLY=0
 if [ "${1:-}" = "--check" ] || [ "${1:-}" = "-c" ]; then CHECK_ONLY=1; fi
@@ -59,6 +60,13 @@ ENV_FILE=$ROOT/veyro-env.sh
 SDKMANAGER=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
 CMDLINE_TOOLS_URL=${CMDLINE_TOOLS_URL:-https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip}
 NDK_BIN=$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin
+
+# The installers are child processes: rustup reads CARGO_HOME and RUSTUP_HOME, sdkmanager reads
+# ANDROID_HOME. A shell variable that is not exported is invisible to them, and rustup then installs
+# into ~/.cargo while every later check looks in $CARGO_HOME - which is exactly how a machine ends
+# up saying "rustup absent" after having installed it.
+export ANDROID_HOME ANDROID_SDK_ROOT
+export CARGO_HOME RUSTUP_HOME GRADLE_USER_HOME
 
 if [ "$(id -u)" = "0" ]; then SUDO=""; elif command -v sudo >/dev/null 2>&1; then SUDO="sudo"; else SUDO=""; fi
 
@@ -187,9 +195,16 @@ install_rust() {
   if [ -x "$CARGO_HOME/bin/rustup" ]; then
     ok "rustup déjà en place"
   else
-    todo "installation de rustup"
+    todo "installation de rustup dans $CARGO_HOME"
     curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none \
-      && ok "rustup" || { warn "rustup : échec (réseau ?)"; return; }
+      >/tmp/veyro-rustup.log 2>&1
+    if [ -x "$CARGO_HOME/bin/rustup" ]; then
+      ok "rustup"
+    else
+      warn "rustup : échec, voici la fin du log"
+      tail -5 /tmp/veyro-rustup.log | sed 's/^/        /'
+      return
+    fi
   fi
 
   if "$CARGO_HOME/bin/rustup" toolchain list 2>/dev/null | grep -q "^$RUST_TOOLCHAIN"; then
@@ -215,8 +230,12 @@ install_rust() {
   done
 
   # A rustup shell profile only points at one place; these keep cargo/rustc reachable from a
-  # shell that never sourced anything.
-  [ -w "$HOME" ] && { ln -sfn "$CARGO_HOME" "$HOME/.cargo"; ln -sfn "$RUSTUP_HOME" "$HOME/.rustup"; }
+  # shell that never sourced anything. Only when the path is free: `ln -sfn` onto a real directory
+  # puts the link *inside* it, which is how an older run's ~/.cargo would be turned into a mess.
+  if [ -w "$HOME" ]; then
+    if [ -L "$HOME/.cargo" ] || [ ! -e "$HOME/.cargo" ]; then ln -sfn "$CARGO_HOME" "$HOME/.cargo"; fi
+    if [ -L "$HOME/.rustup" ] || [ ! -e "$HOME/.rustup" ]; then ln -sfn "$RUSTUP_HOME" "$HOME/.rustup"; fi
+  fi
 }
 
 write_env_file() {
@@ -288,6 +307,20 @@ report() {
 }
 
 finish() {
+  if [ "$PROBLEMS" != "0" ]; then
+    say "Pas prêt : $PROBLEMS problème(s) ci-dessus"
+    cat <<EOF
+   Rien n'est cassé : chaque étape reprend là où elle s'est arrêtée.
+   Corrige ce qui est marqué !! (souvent le réseau), puis relance :
+
+     bash setup.sh
+
+   Pour seulement regarder l'état, sans rien installer :
+
+     bash setup.sh --check
+EOF
+    return 1
+  fi
   say "Prêt"
   cat <<EOF
    source $ENV_FILE
@@ -318,4 +351,4 @@ fi
 
 report
 
-if [ "$CHECK_ONLY" = "0" ]; then finish; fi
+if [ "$CHECK_ONLY" = "0" ]; then finish || exit 1; fi
