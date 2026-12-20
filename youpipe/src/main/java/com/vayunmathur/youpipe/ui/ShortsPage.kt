@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.delay
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconClose
@@ -49,6 +50,23 @@ import com.vayunmathur.youpipe.platform.loadShorts
 
 /** The close button's touch target. */
 private val ShortsCloseSize = 44.dp
+
+/**
+ * How long a short is given to produce its streams.
+ *
+ * Shorter than the corner's wait: a short is a small file on a page that is meant to start playing
+ * as it lands, and half a minute of a still poster on a whole window is long enough to read as
+ * broken.
+ */
+private const val ShortsStartTimeoutMs = 20_000L
+
+/**
+ * How long the page waits for the session to hand it a controller before it calls the wait failed.
+ *
+ * The controller is the connection to the playback service; without one nothing can be asked to
+ * play, and waiting for it in silence is the same dead poster the page is trying to stop showing.
+ */
+private const val ShortsControllerWaitMs = 3_000L
 
 /**
  * The vertical feed: one short per page, swiped up to the next, played in place.
@@ -98,13 +116,28 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
         }
     }
 
+    // What the page says when a short will not start. Silence was the bug: a poster sitting still
+    // on a full window is indistinguishable from a page that never asked the session for anything,
+    // so the page now says which of the two it is - and offers the one thing that can fix either.
+    var attempt by remember { mutableStateOf(0) }
+    var failed by remember { mutableStateOf(false) }
+
     val pager = rememberPagerState(pageCount = { shorts.size })
     // The video being watched is the one the session plays. Keyed on the page and the controller,
     // so a controller that arrives late still starts the short that is already on screen.
-    LaunchedEffect(pager.currentPage, controller, shorts) {
-        val player = controller ?: return@LaunchedEffect
+    LaunchedEffect(pager.currentPage, controller, shorts, attempt) {
+        val player = controller
+        if (player == null) {
+            // No connection to the session yet, and no way to know from here whether one is
+            // coming: give it a moment, then say so - the effect restarts the moment it arrives.
+            delay(ShortsControllerWaitMs)
+            if (controller == null) failed = true
+            return@LaunchedEffect
+        }
         val video = shorts.getOrNull(pager.currentPage) ?: return@LaunchedEffect
-        playInCorner(ypvm, player, video.videoID)
+        failed = false
+        val started = playInCorner(ypvm, player, video.videoID, timeoutMs = ShortsStartTimeoutMs)
+        failed = !started
     }
 
     // A tab, so the stack under this page is just this page and the system would leave the app
@@ -165,6 +198,26 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                             fontSize = 12.sp,
                             maxLines = 1,
                         )
+                        if (failed) {
+                            // A tap, not a message: the same short, asked for again. If it fails
+                            // twice the video is the problem and not the attempt, but the page
+                            // has given the viewer the one move that costs nothing.
+                            Surface(
+                                onClick = { attempt++ },
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.16f),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.shorts_failed),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(
+                                        horizontal = Spacing.md,
+                                        vertical = Spacing.sm,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }

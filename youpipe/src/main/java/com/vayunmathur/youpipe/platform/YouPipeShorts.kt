@@ -85,8 +85,16 @@ fun YouPipeViewModel.loadShorts() {
                     gatherCandidates(profile, feedPrefs, subs, history)
                 }
                 val fromSearch = async(Dispatchers.IO) { shortsSearches(profile) }
-                fromSources.await() + fromSearch.await()
-            }.filter { it.video.duration in 1..SHORTS_MAX_SECONDS }
+                // The sources are feeds of long videos, so they are held to the length. The
+                // search is not: it was asked for shorts, and the extractor commonly reports no
+                // duration for them - a number that is missing is not the same as a video that is
+                // long, and holding the query to it left this page with the two items that
+                // happened to arrive with one.
+                fromSources.await().filter { it.video.duration in 1..SHORTS_MAX_SECONDS } +
+                    fromSearch.await().filter {
+                        it.video.duration <= 0 || it.video.duration in 1..SHORTS_MAX_SECONDS
+                    }
+            }
 
             val channelPrefs = repository.recommendationStore.getAllChannelPreferences().associate {
                 it.channelKey to ChannelPref(it.multiplier, it.blocked, it.pinned)

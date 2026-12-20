@@ -98,13 +98,20 @@ internal suspend fun playInCorner(
     ypvm: YouPipeViewModel,
     player: Player,
     videoID: Long,
-) {
+    timeoutMs: Long = CORNER_LOAD_TIMEOUT_MS,
+): Boolean {
     ypvm.loadVideo(videoID, downloadedVideo = null)
-    val state = withTimeoutOrNull(CORNER_LOAD_TIMEOUT_MS) {
-        ypvm.videoState.first { it.videoID == videoID && it.videoStreams.isNotEmpty() }
-    } ?: return
-    val item = cornerMediaItem(state, videoID) ?: return
+    // An error state ends the wait: it is the extractor saying this video cannot be played at all,
+    // and sitting out the rest of the timeout would turn "cannot" into "did not answer".
+    val state = withTimeoutOrNull(timeoutMs) {
+        ypvm.videoState.first {
+            (it.videoID == videoID && it.videoStreams.isNotEmpty()) || it.error
+        }
+    }
+    if (state == null || state.error) return false
+    val item = cornerMediaItem(state, videoID) ?: return false
     player.setMediaItem(item)
     player.prepare()
     player.play()
+    return true
 }

@@ -172,6 +172,8 @@
     <string name="shorts_empty">No shorts to watch yet</string>
     <!-- Shown while the Shorts feed is being gathered, before it has anything to show -->
     <string name="shorts_loading">Gathering shorts…</string>
+    <!-- Shown over a short that would not start; tapping it tries the same video again -->
+    <string name="shorts_failed">Could not play - tap to retry</string>
     <!-- Supporting line on the Profile hub: playlists the viewer has made. %1$d = count -->
     <plurals name="profile_playlist_count">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> playlist</item>
