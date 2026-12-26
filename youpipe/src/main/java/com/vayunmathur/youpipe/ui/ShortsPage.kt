@@ -4,7 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -138,11 +141,15 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                     // The page being watched leaves the window to the player behind it; every
                     // other page - and this one until its streams arrive - shows its poster.
                     if (!isCurrent || !ready || !rendered) {
+                        // Fitted, not cropped: a thumbnail is 16:9 and the window is not, so
+                        // filling it means magnifying the middle of the frame - which is the
+                        // "everything is zoomed" the page used to open on. The bars look like a
+                        // picture that has not started yet, which is exactly what they are.
                         AsyncImage(
                             model = ImageRequest.Builder(context).data(video.thumbnailURL).build(),
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                         )
                     }
                     Column(
@@ -249,7 +256,26 @@ private fun ShortsPicture(
         if (controller.videoSize.height > 0) onRendered()
         onDispose { controller.removeListener(listener) }
     }
+    // The surface takes the picture's own shape, never the window's: a texture view stretches
+    // whatever it is given to fill its bounds, so a landscape short in a portrait window came out
+    // magnified and cut down both sides - and the next short, being vertical, looked right. Sized
+    // by the reported aspect ratio, every short is drawn whole, with bars where it is shorter than
+    // the window.
+    val aspect = playback.aspectRatio
     controller?.let { player ->
-        OwnedPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Which edge the picture is limited by is the window's business, not a fixed 16:9:
+            // the surface takes the whole width when the video is wider than the window and the
+            // whole height when it is taller, and the other edge follows the video's shape.
+            val windowAspect = maxWidth / maxHeight
+            OwnedPlayerSurface(
+                player = player,
+                modifier = if (aspect >= windowAspect) {
+                    Modifier.fillMaxWidth().aspectRatio(aspect)
+                } else {
+                    Modifier.fillMaxHeight().aspectRatio(aspect)
+                },
+            )
+        }
     }
 }
