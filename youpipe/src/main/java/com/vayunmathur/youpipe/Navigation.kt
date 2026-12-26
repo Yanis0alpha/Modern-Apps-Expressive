@@ -53,6 +53,11 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // appears and disappears over a blank window.
     val stack = backStack.backStack
     val videoRoute = stack.lastOrNull() as? Route.VideoPage
+    // The short feed is watchtime, not browsing: like the full-screen player, it takes the window
+    // the bar was reserving. A tab bar over a video is a band of the page spent on leaving the
+    // thing the user just chose to watch, and the caption ends up floating above a strip with
+    // nothing in it. Its own close button, and Back, are the way out.
+    val shortsOnTop = stack.lastOrNull() is Route.Shorts
     // Every video at the top of the stack is drawn as the overlay; the page below them is what
     // the host renders. A dialog pushed over a video is a destination in its own right, so in
     // that case the video stays in the host's list and the dialog opens over it as it always did.
@@ -90,7 +95,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     // leave at the bottom: pages that scroll clear the bar with padding, and their last row comes
     // out from under it instead of being buried. Expanded widths have a rail, not a pill, so they
     // leave nothing.
-    val bottomBarClearance = if (isExpandedWidth()) {
+    val bottomBarClearance = if (isExpandedWidth() || shortsOnTop) {
         0.dp
     } else {
         BottomNavBarHeight + BottomNavBarFloatingMargin + Spacing.md
@@ -109,6 +114,8 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
                 // the feed runs behind it instead of stopping at a band of window no page can
                 // reach.
                 bottomBarPresentation = BottomBarPresentation.Floating,
+                // The feed plays to the edge, with nothing under it.
+                bottomBarVisible = !shortsOnTop,
                 // The bar is not hidden while a video is open; it is pushed below the edge, and the
                 // video's own movement brings it back up. One drag, two things moving.
                 bottomBarFraction = barFraction,

@@ -164,9 +164,11 @@ internal fun ShortsPage(backStack: NavBackStack<Route>, ypvm: YouPipeViewModel) 
                                     1f to Color.Black.copy(alpha = 0.6f),
                                 )
                             )
+                            // The bar is not drawn over this page - the feed has the whole
+                            // window - so the caption sits on the bottom edge instead of floating
+                            // above a band that would hold nothing. The clearance is what the
+                            // navigation publishes, which is zero here by design.
                             .padding(horizontal = Spacing.lg, vertical = Spacing.lg)
-                            // The bar floats over this page like every other, so the caption
-                            // clears the band it occupies instead of running under it.
                             .padding(bottom = LocalBottomBarClearance.current),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
